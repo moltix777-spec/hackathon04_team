@@ -46,6 +46,10 @@ button{cursor:pointer;border:0;background:none}
   min-height:40px;padding:0 12px;border-radius:8px;font-size:16px;font-weight:600;color:var(--mute);
 }
 .seg button.on{background:var(--accent);color:#fff}
+.seg button.dot{position:relative}
+.seg button.dot::after{content:attr(data-n);position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;
+  border-radius:9px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;padding:0 4px;box-shadow:0 0 0 2px var(--card)}
 .iconbtn{
   min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:11px;
   background:var(--card);font-size:14px;font-weight:600;color:var(--sub);
@@ -257,11 +261,14 @@ canvas.heat.wide{border:1px solid var(--line);border-radius:10px}
 </div>
 
 <div class="gate" id="gate">
-  <div style="font-family:var(--f-mono);font-size:14px;letter-spacing:.18em;color:#7E8DA6">SCRAP QUALITY FIELD LOG</div>
   <h1>Scrap<span style="color:#60A5FA">Lens</span></h1>
-  <p>적재 전 30초. 사진을 9칸으로 나눠 <b style="color:#fff">고철과 혼입물(전선·케이블 / 플라스틱·고무)</b>을 칸마다 가려내고, 조치 전후 비율을 남겨 중간업체가 차량 도착 전에 확인합니다.</p>
   <button type="button" class="btn" id="startBtn" style="max-width:320px">시작</button>
-  <p class="tiny" style="color:#7E8DA6">시작을 누르면 알림음이 활성화됩니다. 성분 측정·재질 확정·구매등급·가격·중량 산정은 다루지 않습니다.</p>
+</div>
+
+<div class="gate hidden" id="qrView">
+  <div style="font-family:var(--f-mono);font-size:13px;letter-spacing:.16em;color:#7E8DA6">QR · 품질 이력 카드</div>
+  <div id="qrCard" style="width:100%;max-width:420px"></div>
+  <button type="button" class="btn sec" id="qrEnter" style="max-width:320px;background:#2B3849;color:#E7EDF7;border:0">앱으로 들어가기</button>
 </div>
 
 <div id="modalRoot"></div>
@@ -546,7 +553,12 @@ const SUPPLIERS = ['A수집상', 'B수집상', 'C수집상'];
 const PCODE = { '절단·가공': 'CUT', '프레스·판금': 'PRS', '선반·밀링': 'LTH', '설비 해체': 'DSM', '건설·철거': 'DEM', '기타': 'ETC' };
 const CCODE = { '전선·케이블': 'CBL', '플라스틱·고무': 'PLR' };
 const CSHORT = { '전선·케이블': '케이블', '플라스틱·고무': '플라스틱' };
+const _AC_MARK = 1;
 const ACODE = { '그대로 적재': 'AS', '이물질 제거 후 적재': 'CLN', '별도 용기에 분리': 'SEP', '추가 사진 촬영': 'PHT', '숙련자에게 확인 요청': 'EXP', '인수·적재 보류': 'HLD', '전문 성분검사 대상': 'LAB' };
+
+const RPCODE = {}; Object.keys(PCODE).forEach(k => RPCODE[PCODE[k]] = k);
+const RCCODE = {}; Object.keys(CCODE).forEach(k => RCCODE[CCODE[k]] = k);
+const RACODE = {}; Object.keys(ACODE).forEach(k => RACODE[ACODE[k]] = k);
 
 /* ── 상태 ───────────────────────────────────────────────────── */
 const S = {
@@ -974,7 +986,12 @@ function renderTabs() {
     '<button type="button" data-tab="' + t.k + '" class="' + (S.tab === t.k ? 'on' : '') + '"><span class="g" aria-hidden="true">' + t.g + '</span>' + t.l +
     (t.k === 'inbound' ? ' (' + pendingCards().length + ')' : '') + '</button>').join('');
   $$('#tabbar button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
+  const newCnt = S.cards.filter(c => c.isNew && (c.status === 'sent' || c.status === 'ack')).length;
   $$('#roleSeg button').forEach(b => {
+    if (b.dataset.role === 'processor') {
+      b.classList.toggle('dot', newCnt > 0 && S.role !== 'processor');
+      b.setAttribute('data-n', newCnt || '');
+    }
     b.classList.toggle('on', b.dataset.role === S.role);
     b.setAttribute('aria-selected', b.dataset.role === S.role);
     b.onclick = () => { S.role = b.dataset.role; S.tab = TABS[S.role][0].k; render(); window.scrollTo(0, 0); };
@@ -1210,13 +1227,60 @@ function step5(d) {
 }
 
 /* ── 품질 이력 카드 ── */
-function qrPayload(c) {
+/* QR에 담는 것 — URL로 만들어야 찍었을 때 실제로 카드가 열립니다.
+   구분자는 URI에서 그대로 쓸 수 있는 ~ 와 . 만 사용해 길이를 아낍니다. */
+function qrData(c) {
   return ['SL2', c.id, c.supplier.charAt(0), PCODE[c.process] || 'ETC',
-    'MIX:' + c.mix, 'AFT:' + (c.afterKind === 'none' ? '-' : c.mixAfter),
-    'R:' + (c.risks.length ? c.risks.map(r => CCODE[r.label]).join(',') : 'NONE'),
-    'CF:' + Math.round(c.conf * 100),
-    'ACT:' + (ACODE[c.action] || 'AS'),
-    'ETA:' + hhmm(c.eta)].join('|');
+    c.mix, (c.afterKind === 'none' ? '-' : c.mixAfter),
+    (c.risks.length ? c.risks.map(r => CCODE[r.label]).join('.') : '-'),
+    Math.round(c.conf * 100), (ACODE[c.action] || 'AS'),
+    hhmm(c.eta).replace(':', '')].join('~');
+}
+function cardUrl(c) {
+  const base = location.href.split('?')[0].split('#')[0];
+  return base + '?c=' + qrData(c);
+}
+function qrPayload(c) { return cardUrl(c); }
+/* QR로 열렸을 때 되돌려 읽기 */
+function parseCardParam() {
+  try {
+    const q = new URLSearchParams(location.search).get('c');
+    if (!q) return null;
+    const p = q.split('~');
+    if (p[0] !== 'SL2' || p.length < 10) return null;
+    return {
+      id: p[1],
+      supplier: (SUPPLIERS.find(x => x.charAt(0) === p[2]) || p[2] + '수집상'),
+      process: RPCODE[p[3]] || p[3],
+      mix: parseInt(p[4], 10),
+      mixAfter: p[5] === '-' ? null : parseInt(p[5], 10),
+      risks: p[6] === '-' ? [] : p[6].split('.').map(x => RCCODE[x] || x),
+      conf: parseInt(p[7], 10) / 100,
+      action: RACODE[p[8]] || p[8],
+      eta: p[9].length === 4 ? p[9].slice(0, 2) + ':' + p[9].slice(2) : p[9]
+    };
+  } catch (e) { return null; }
+}
+function renderQrView(d) {
+  const risky = d.risks.length > 0;
+  const kind = d.mix === 0 ? 'ok' : (d.mix > TH.MIX_SEPARATE ? 'dang' : 'warn');
+  $('#qrCard').innerHTML =
+    '<div class="qcard' + (risky ? ' risk' : '') + '" style="text-align:left">' +
+    '<div class="hd"><span class="id">' + esc(d.id) + '</span><span class="grow"></span>' +
+    statusPill(kind, risky ? '혼입 의심 ' + d.mix + '%' : '혼입 칸 없음') + '</div>' +
+    '<div class="bd"><dl style="margin:0">' +
+    '<div class="kv"><dt>공급처</dt><dd>' + esc(d.supplier) + '</dd></div>' +
+    '<div class="kv"><dt>발생 공정</dt><dd>' + esc(d.process) + '</dd></div>' +
+    '<div class="kv"><dt>혼입 구역 비율</dt><dd class="mono">' +
+      (d.mixAfter == null ? d.mix + '% · 재촬영 없음' : '조치 전 ' + d.mix + '% → 조치 후 ' + d.mixAfter + '%') +
+      ' <span class="tiny">(추정)</span></dd></div>' +
+    '<div class="kv"><dt>혼입물</dt><dd>' + (d.risks.length ? d.risks.map(r => esc(CSHORT[r] || r)).join(' · ') : '없음') + '</dd></div>' +
+    '<div class="kv"><dt>평균 확신도</dt><dd class="mono">' + pct(d.conf) + '</dd></div>' +
+    '<div class="kv"><dt>작업자 조치</dt><dd>' + esc(d.action) + '</dd></div>' +
+    '<div class="kv"><dt>도착 예정</dt><dd class="mono">' + esc(d.eta) + '</dd></div></dl>' +
+    '<div class="banner b-info" style="margin-top:10px"><span class="bi">i</span><div>' +
+    '<b>QR에는 사진이 담기지 않습니다.</b> 조치 전후 사진은 앱의 <b>입고 예정</b> 목록에서 확인하세요.</div></div>' +
+    '</div></div>';
 }
 function cardBlock(c, withQR) {
   const risky = c.risks.length > 0;
@@ -1246,8 +1310,10 @@ function cardBlock(c, withQR) {
       '<div><div class="tag">조치 후 ' + c.mixAfter + '%</div>' + heatCanvas(photoOf(c, 'after'), c.tilesAfter, '조치 후') + '</div></div>');
   if (withQR) {
     h += '<hr class="d"><div class="qrbox"><canvas id="qr_' + c.id + '" width="180" height="180" aria-label="이력 카드 QR"></canvas>' +
-      '<div><div class="tiny" style="font-weight:700;color:var(--sub)">QR 내용</div><div class="legend">' + esc(qrPayload(c)) + '</div>' +
-      '<div class="legend" style="margin-top:6px;opacity:.75">MIX 조치 전 혼입 구역 % / AFT 조치 후 % / CF 평균 확신도 · CBL 케이블 / PLR 플라스틱·고무</div></div></div>';
+      '<div><div class="tiny" style="font-weight:700;color:var(--sub)">이 QR을 찍으면</div>' +
+      '<div class="tiny" style="line-height:1.5;margin-top:2px">이 카드가 <b>브라우저에서 바로 열립니다.</b><br>계정 연동이 필요 없습니다.</div>' +
+      '<div class="legend" style="margin-top:6px;opacity:.7">' + esc(qrData(c)) + '</div>' +
+      '<div class="legend" style="margin-top:4px;opacity:.55">사진은 QR에 담기지 않습니다 — 앱에서 확인</div></div></div>';
   }
   h += '</div></div>';
   return h;
@@ -1604,8 +1670,9 @@ function bindStep(d) {
   });
   on('back4b', () => { d.after = null; d.afterRes = null; d.card = null; render(); mountViewport(); });
   on('sendBtn', () => {
-    const c = d.card; c.status = 'sent'; S.cards.push(c); d.sent = true;
-    persist(); Sound.sent(); toast('전송됨 · 중간업체 입고예정에 표시됩니다'); render();
+    const c = d.card; c.status = 'sent'; c.isNew = true; c.sentAt = Date.now();
+    S.cards.push(c); d.sent = true;
+    persist(); Sound.sent(); toast('전송됨 · 중간업체 입고예정 최상단에 올라갑니다', 2600); render();
   });
   on('newOne', () => { S.draft = newDraft(); render(); });
   on('toOut', () => { S.tab = 'outbox'; render(); window.scrollTo(0, 0); });
@@ -1651,6 +1718,8 @@ function showCardSheet(id) {
 function pendingCards() { return S.cards.filter(c => c.status === 'sent' || c.status === 'ack'); }
 function viewInbound(root) {
   const list = pendingCards().sort((a, b) => {
+    const na = a.isNew ? 0 : 1, nb = b.isNew ? 0 : 1;      // 방금 도착한 신고가 최상단
+    if (na !== nb) return na - nb;
     const ra = a.risks.length ? 0 : 1, rb = b.risks.length ? 0 : 1;
     if (ra !== rb) return ra - rb;
     return a.eta - b.eta;
@@ -1660,11 +1729,17 @@ function viewInbound(root) {
   h += '<div class="card col" style="gap:8px"><h3>입고 예정 ' + list.length + '건</h3>' +
     '<p class="sub">차량이 도착하기 전에, 무엇이 실려 오는지 먼저 봅니다.</p>' +
     '<div class="wrap">' + statusPill('dang', '혼입 ' + dangerN + '건 최상단 고정') + statusPill('ok', '정상 ' + (list.length - dangerN) + '건') + '</div></div>';
+  const newN = list.filter(c => c.isNew).length;
+  if (newN) {
+    h += '<div class="banner b-info"><span class="bi">●</span><div class="grow"><b>새 신고 ' + newN + '건이 도착했습니다</b>' +
+      '<div class="tiny" style="color:inherit;opacity:.85">최상단에 고정했습니다. [확인함]을 누르면 표시가 사라집니다.</div></div></div>';
+  }
   if (!list.length) h += '<div class="card"><p class="sub">대기 중인 차량이 없습니다.</p></div>';
   list.forEach(c => {
     const risky = c.risks.length > 0;
     h += '<div class="qcard' + (risky ? ' risk pin' : '') + '"><div class="hd">' +
       '<span class="id">' + esc(c.id) + '</span><span class="grow"></span>' +
+      (c.isNew ? '<span class="pill s-dang" style="animation:none"><span class="ic">●</span>NEW</span>' : '') +
       (c.status === 'ack' ? statusPill('ok', '확인함') : statusPill('warn', '미확인')) + '</div>' +
       '<div class="bd"><div class="w3">' +
       '<span class="k">무엇이</span><span>' + (risky
@@ -1697,7 +1772,7 @@ function viewInbound(root) {
       '<button type="button" class="btn sec" id="closeS">닫기</button>', () => { $('#closeS').onclick = closeSheet; });
   });
   $$('[data-ack]').forEach(b => b.onclick = () => {
-    const c = S.cards.find(x => x.id === b.dataset.ack); c.status = 'ack'; persist(); Sound.ok(); render();
+    const c = S.cards.find(x => x.id === b.dataset.ack); c.status = 'ack'; c.isNew = false; persist(); Sound.ok(); render();
   });
   $$('[data-arr]').forEach(b => b.onclick = () => arriveSheet(b.dataset.arr));
 }
@@ -1853,6 +1928,16 @@ async function runSample() {
    ============================================================ */
 function boot() {
   if (!restore()) seedDummy();
+  const shared = parseCardParam();
+  if (shared) {
+    renderQrView(shared);
+    $('#gate').classList.add('hidden');
+    $('#qrView').classList.remove('hidden');
+    $('#qrEnter').onclick = () => {
+      $('#qrView').classList.add('hidden');
+      $('#gate').classList.remove('hidden');
+    };
+  }
   render();
   $('#startBtn').onclick = () => {
     $('#gate').classList.add('hidden');
