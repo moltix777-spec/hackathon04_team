@@ -1,0 +1,1872 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F7F8FA">
+<title>ScrapLens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#F7F8FA; --card:#FFFFFF; --accent:#2563EB; --accent-ink:#1D4ED8;
+  --ok:#22C55E; --warn:#F59E0B; --danger:#EF4444; --unk:#94A3B8;
+  --ink:#0F172A; --sub:#475569; --mute:#64748B; --line:#E2E8F0; --line2:#CBD5E1;
+  --steel:#1E293B; --tint:#EFF4FF;
+  --f-sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,monospace;
+  --r:14px; --tap:56px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--steel); color:var(--ink);
+  font-family:var(--f-sans); font-size:18px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+
+/* ---------- phone frame ---------- */
+.phone{
+  max-width:480px; margin:0 auto; min-height:100vh; background:var(--bg);
+  position:relative; display:flex; flex-direction:column;
+  box-shadow:0 0 0 1px rgba(15,23,42,.35), 0 24px 60px rgba(0,0,0,.45);
+}
+.topbar{
+  position:sticky; top:0; z-index:40; background:var(--card);
+  border-bottom:1px solid var(--line);
+  display:flex; align-items:center; gap:10px; padding:8px 12px; min-height:60px;
+}
+.logo{font-weight:700;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
+.logo b{color:var(--accent)}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px;margin-left:auto}
+.seg button{
+  min-height:40px;padding:0 12px;border-radius:8px;font-size:16px;font-weight:600;color:var(--mute);
+}
+.seg button.on{background:var(--accent);color:#fff}
+.iconbtn{
+  min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:11px;
+  background:var(--card);font-size:14px;font-weight:600;color:var(--sub);
+  display:flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;
+}
+.iconbtn.off{color:var(--unk);background:var(--bg)}
+
+main{flex:1;padding:14px 14px 96px;display:flex;flex-direction:column;gap:14px}
+.tabbar{
+  position:sticky;bottom:0;z-index:40;display:grid;grid-template-columns:1fr 1fr;
+  background:var(--card);border-top:1px solid var(--line);
+}
+.tabbar button{
+  min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:15px;font-weight:600;color:var(--mute);border-top:3px solid transparent;
+}
+.tabbar button .g{font-size:20px;line-height:1}
+.tabbar button.on{color:var(--accent);border-top-color:var(--accent);background:var(--tint)}
+
+/* ---------- primitives ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card.pad0{padding:0;overflow:hidden}
+h2.sec{font-size:15px;font-weight:700;letter-spacing:.08em;color:var(--mute);margin:2px 0 0;text-transform:uppercase;font-family:var(--f-mono)}
+h3{font-size:20px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+.sub{color:var(--sub);font-size:16px}
+.tiny{font-size:14px;color:var(--mute)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;align-items:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.grow{flex:1}
+hr.d{border:0;border-top:1px solid var(--line);margin:14px 0}
+
+.btn{
+  min-height:var(--tap);border-radius:12px;padding:0 18px;font-size:18px;font-weight:700;
+  background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;transition:transform .08s ease, filter .15s ease;
+}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{background:var(--line2);color:#fff;cursor:not-allowed}
+.btn.sec{background:var(--card);color:var(--ink);border:1.5px solid var(--line2)}
+.btn.ghost{background:var(--tint);color:var(--accent-ink);border:1.5px solid #BFD3FF}
+.btn.warn{background:var(--warn);color:#3B2503}
+.btn.dang{background:var(--danger)}
+.btn.sm{min-height:48px;font-size:16px;padding:0 14px;width:auto}
+.btn.wide{width:100%}
+:focus-visible{outline:3px solid #93B4FF;outline-offset:2px}
+
+label.fld{display:flex;flex-direction:column;gap:6px;font-size:15px;font-weight:600;color:var(--sub)}
+input.in,select.in{
+  min-height:var(--tap);border:1.5px solid var(--line2);border-radius:12px;padding:0 14px;
+  font-size:18px;background:var(--card);width:100%;
+}
+input.in:focus,select.in:focus{border-color:var(--accent)}
+.chipset{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  min-height:48px;padding:0 14px;border-radius:11px;border:1.5px solid var(--line2);
+  background:var(--card);font-size:17px;font-weight:600;color:var(--sub);
+  display:inline-flex;align-items:center;
+}
+.chip.on{border-color:var(--accent);background:var(--tint);color:var(--accent-ink)}
+
+/* status */
+.pill{
+  display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 12px;
+  font-size:15px;font-weight:700;border:1.5px solid;
+}
+.pill .ic{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-weight:700;flex:none}
+.s-ok{color:#14803C;border-color:#A7E9BF;background:#EDFBF2} .s-ok .ic{background:var(--ok)}
+.s-warn{color:#8A5106;border-color:#F7D9A0;background:#FFF8EC} .s-warn .ic{background:var(--warn)}
+.s-dang{color:#B01B1B;border-color:#F6BFBF;background:#FFF1F1} .s-dang .ic{background:var(--danger)}
+.s-unk{color:#48566B;border-color:#D3DBE5;background:#F3F5F8} .s-unk .ic{background:var(--unk)}
+
+.banner{
+  border-radius:12px;padding:12px 14px;font-size:16px;display:flex;gap:10px;align-items:flex-start;
+  border:1.5px solid;line-height:1.45;
+}
+.banner .bi{font-weight:700;flex:none}
+.b-info{background:var(--tint);border-color:#BFD3FF;color:#12336E}
+.b-warn{background:#FFF8EC;border-color:#F7D9A0;color:#7A4705}
+.b-dang{background:#FFF1F1;border-color:#F6BFBF;color:#8F1717}
+
+/* meters */
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}
+.kv dt{color:var(--mute);font-size:15px;font-weight:600;flex:none}
+.kv dd{margin:0;text-align:right;font-weight:600;font-size:16px}
+.bar{height:12px;border-radius:999px;background:#EDF1F6;overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.meter{height:16px;border-radius:999px;background:#EDF1F6;overflow:hidden;position:relative}
+.meter > i{display:block;height:100%}
+.meter .mark{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--steel);opacity:.55}
+
+/* steps */
+.rail{display:flex;gap:6px;align-items:center}
+.rail i{height:6px;flex:1;border-radius:3px;background:var(--line)}
+.rail i.done{background:var(--accent)}
+.rail i.now{background:var(--accent);box-shadow:0 0 0 3px #DCE7FF}
+.steplab{font-family:var(--f-mono);font-size:14px;color:var(--mute);letter-spacing:.04em}
+
+/* camera */
+/* 캡처가 4:3(288×216)이므로 프리뷰도 4:3이어야 화면의 9칸과 판정되는 9칸이 일치합니다 */
+.viewport{position:relative;background:#0B1220;border-radius:12px;overflow:hidden;aspect-ratio:4/3}
+.viewport video,.viewport canvas,.viewport img{width:100%;height:100%;object-fit:cover;display:block}
+/* 고정 카메라 레이어 — 위치만 옮기고 노드는 유지합니다 */
+.camLayer{
+  position:absolute;z-index:20;overflow:hidden;border-radius:12px;background:#0B1220;
+  pointer-events:none;isolation:isolate;
+}
+.camLayer.hidden{display:none}
+.camLayer video{width:100%;height:100%;object-fit:cover;display:block;background:#0B1220}
+.camLayer .grid3,.camLayer .lab,.camLayer .hint{position:absolute}
+.camLayer .lab{left:10px;top:10px;background:rgba(15,23,42,.82);color:#fff;font-size:15px;font-weight:700;padding:6px 10px;border-radius:8px}
+.camLayer .hint{left:10px;right:10px;bottom:10px;background:rgba(15,23,42,.82);color:#E7EDF7;font-size:14px;padding:8px 10px;border-radius:8px}
+.guide{position:absolute;inset:0;pointer-events:none}
+.guide .frame{position:absolute;border:3px dashed rgba(255,255,255,.9);border-radius:10px}
+.guide .lab{
+  position:absolute;left:10px;top:10px;background:rgba(15,23,42,.82);color:#fff;
+  font-size:15px;font-weight:700;padding:6px 10px;border-radius:8px;
+}
+.guide .hint{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(15,23,42,.82);color:#E7EDF7;font-size:14px;padding:8px 10px;border-radius:8px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.shot img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.shot .cap{padding:7px 10px;font-size:14px;font-weight:700;color:var(--sub);display:flex;justify-content:space-between;gap:6px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.ba .tag{font-family:var(--f-mono);font-size:13px;letter-spacing:.06em;color:var(--mute)}
+
+/* card list */
+.qcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.qcard.risk{border:2px solid var(--danger)}
+.qcard .hd{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.qcard .bd{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.qcard .ft{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:8px;background:#FBFCFE}
+.id{font-family:var(--f-mono);font-size:14px;color:var(--mute);letter-spacing:.02em}
+.w3{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:16px}
+.w3 .k{font-family:var(--f-mono);font-size:13px;color:var(--mute);padding-top:3px;letter-spacing:.06em}
+.pin{position:relative}
+.pin::before{content:"고정";position:absolute;right:0;top:-1px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:0 0 8px 8px}
+
+/* modal / gate */
+.scrim{position:fixed;inset:0;background:rgba(8,13,24,.6);display:flex;align-items:flex-end;justify-content:center;z-index:90;padding:0}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:18px 16px 22px;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
+.gate{position:fixed;inset:0;background:var(--steel);color:#E7EDF7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:120;padding:28px;text-align:center}
+.gate h1{font-size:34px;margin:0;letter-spacing:-.03em}
+.gate p{color:#A7B4C8;font-size:17px;max-width:22em}
+.gate .btn{max-width:320px}
+.hidden{display:none !important}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:110;background:var(--steel);color:#fff;padding:12px 18px;border-radius:999px;font-size:16px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.qrbox{display:flex;gap:14px;align-items:center}
+.qrbox canvas{border:1px solid var(--line);border-radius:10px;background:#fff;flex:none}
+.legend{font-family:var(--f-mono);font-size:12px;color:var(--mute);line-height:1.55;word-break:break-all}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid #C9D8F5;border-top-color:var(--accent);animation:sp .8s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* 칸 판정 히트맵 */
+canvas.heat{width:100%;aspect-ratio:4/3;display:block;background:#0B1220;border-radius:0}
+canvas.heat.wide{border:1px solid var(--line);border-radius:10px}
+.shot canvas.heat,.ba canvas.heat{border-radius:0}
+.ba > div > canvas.heat{border:1px solid var(--line);border-radius:10px}
+.lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.lg i{width:14px;height:14px;border:2px solid;border-radius:3px;display:inline-block;flex:none}
+.grid3{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.grid3 i{border:1px solid rgba(255,255,255,.22)}
+
+/* 혼입 비율 큰 숫자 */
+.bigmix{display:flex;gap:14px;align-items:center}
+.bigmix .n{font-size:46px;font-weight:600;line-height:1;letter-spacing:-.04em;flex:none}
+.bigmix .n small{font-size:20px;font-weight:500;margin-left:2px}
+.lab2{font-size:15px;font-weight:700;color:var(--sub)}
+
+/* 전·후 비율 변화 */
+.delta{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;flex-wrap:wrap}
+.dcell{display:flex;flex-direction:column;gap:2px;min-width:74px}
+.dcell .dn{font-size:30px;font-weight:600;line-height:1.05;letter-spacing:-.03em}
+.dcell .dn small{font-size:15px;font-weight:500}
+.darrow{font-size:26px;color:var(--mute);font-weight:700}
+
+.lvl{display:flex;gap:3px;align-items:flex-end;height:34px}
+.lvl i{width:7px;background:var(--accent);border-radius:2px;height:6px;transition:height .06s linear}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+@media (max-width:400px){body{font-size:18px}.logo{font-size:17px}.seg button{padding:0 9px;font-size:15px}}
+</style>
+
+<!-- TensorFlow.js + Teachable Machine (CDN). 차단/실패 시 자동으로 샘플 실행 모드로 전환됩니다. -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js" onerror="window.__tfFail=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js" onerror="window.__tmFail=1"></script>
+
+</head>
+<body>
+<div class="phone">
+  <header class="topbar">
+    <div class="logo">Scrap<b>Lens</b></div>
+    <div class="seg" id="roleSeg" role="tablist" aria-label="역할 선택">
+      <button type="button" data-role="collector" class="on" role="tab" aria-selected="true">수집상</button>
+      <button type="button" data-role="processor" role="tab" aria-selected="false">중간업체</button>
+    </div>
+    <button type="button" class="iconbtn" id="muteBtn" aria-label="알림음 켜기/끄기">♪ 켜짐</button>
+  </header>
+  <main id="view"></main>
+  <!-- 카메라 레이어: 화면을 다시 그려도 이 노드는 절대 움직이지 않습니다.
+       iOS Safari가 DOM에서 빠졌다 붙은 <video>를 검게 칠하는 문제를 원천 차단합니다. -->
+  <div class="camLayer hidden" id="camLayer">
+    <div class="grid3" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="lab"></div>
+    <div class="hint"></div>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="하단 탭"></nav>
+</div>
+
+<div class="gate" id="gate">
+  <div style="font-family:var(--f-mono);font-size:14px;letter-spacing:.18em;color:#7E8DA6">SCRAP QUALITY FIELD LOG</div>
+  <h1>Scrap<span style="color:#60A5FA">Lens</span></h1>
+  <p>적재 전 30초. 사진을 9칸으로 나눠 <b style="color:#fff">고철과 혼입물(전선·케이블 / 플라스틱·고무)</b>을 칸마다 가려내고, 조치 전후 비율을 남겨 중간업체가 차량 도착 전에 확인합니다.</p>
+  <button type="button" class="btn" id="startBtn" style="max-width:320px">시작</button>
+  <p class="tiny" style="color:#7E8DA6">시작을 누르면 알림음이 활성화됩니다. 성분 측정·재질 확정·구매등급·가격·중량 산정은 다루지 않습니다.</p>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+<script>
+/* ============================================================
+   QR 인코더 (외부 라이브러리 없음, ECC Level M, 버전 1~10, byte mode)
+   canvas에 직접 그립니다.
+   ============================================================ */
+var QRLite = (function () {
+  var EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  (function () {
+    var x = 1;
+    for (var i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+    for (var j = 255; j < 512; j++) EXP[j] = EXP[j - 255];
+  })();
+  function mul(a, b) { return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]]; }
+  function genPoly(n) {
+    var g = [1];
+    for (var i = 0; i < n; i++) {
+      var ng = new Array(g.length + 1).fill(0);
+      for (var j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= mul(g[j], EXP[i]); }
+      g = ng;
+    }
+    return g;
+  }
+  function rsEcc(data, ecLen) {
+    var g = genPoly(ecLen), res = new Array(data.length + ecLen).fill(0), i, j;
+    for (i = 0; i < data.length; i++) res[i] = data[i];
+    for (i = 0; i < data.length; i++) {
+      var c = res[i]; if (!c) continue;
+      for (j = 0; j < g.length; j++) res[i + j] ^= mul(g[j], c);
+    }
+    return res.slice(data.length);
+  }
+  // [총 코드워드, 블록당 EC 코드워드, [[블록수, 블록당 데이터 코드워드], ...]]  (ECC Level M)
+  var VER = {
+    1: [26, 10, [[1, 16]]], 2: [44, 16, [[1, 28]]], 3: [70, 26, [[1, 44]]],
+    4: [100, 18, [[2, 32]]], 5: [134, 24, [[2, 43]]], 6: [172, 16, [[4, 27]]],
+    7: [196, 18, [[4, 31]]], 8: [242, 22, [[2, 38], [2, 39]]],
+    9: [292, 22, [[3, 36], [2, 37]]], 10: [346, 26, [[4, 43], [1, 44]]]
+  };
+  var ALIGN = { 1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30], 6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50] };
+
+  function dataCap(v) { var g = VER[v][2], t = 0; for (var i = 0; i < g.length; i++) t += g[i][0] * g[i][1]; return t; }
+  function bitLen(v) { var n = 0; while (v !== 0) { n++; v >>>= 1; } return n; }
+  function bch15(d) { var v = d << 10; while (bitLen(v) >= 11) v ^= 0x537 << (bitLen(v) - 11); return ((d << 10) | v) ^ 0x5412; }
+  function bch18(d) { var v = d << 12; while (bitLen(v) >= 13) v ^= 0x1f25 << (bitLen(v) - 13); return (d << 12) | v; }
+
+  function utf8(str) {
+    var out = [], i, c;
+    for (i = 0; i < str.length; i++) {
+      c = str.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) { out.push(0xc0 | (c >> 6), 0x80 | (c & 63)); }
+      else if (c >= 0xd800 && c < 0xdc00) {
+        var c2 = str.charCodeAt(++i), cp = 0x10000 + ((c - 0xd800) << 10) + (c2 - 0xdc00);
+        out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+      } else { out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+    }
+    return out;
+  }
+
+  function buildCodewords(v, bytes) {
+    var bits = [], i;
+    function push(val, len) { for (var k = len - 1; k >= 0; k--) bits.push((val >>> k) & 1); }
+    push(4, 4);                       // byte mode
+    push(bytes.length, v < 10 ? 8 : 16);
+    for (i = 0; i < bytes.length; i++) push(bytes[i], 8);
+    var capBits = dataCap(v) * 8;
+    for (i = 0; i < 4 && bits.length < capBits; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+    var dw = [];
+    for (i = 0; i < bits.length; i += 8) {
+      var b = 0; for (var k = 0; k < 8; k++) b = (b << 1) | bits[i + k];
+      dw.push(b);
+    }
+    var pad = [0xEC, 0x11], p = 0;
+    while (dw.length < dataCap(v)) dw.push(pad[p++ % 2]);
+
+    // 블록 분할 + RS
+    var groups = VER[v][2], ecLen = VER[v][1], blocks = [], off = 0;
+    for (i = 0; i < groups.length; i++) {
+      for (var n = 0; n < groups[i][0]; n++) {
+        var k = groups[i][1], d = dw.slice(off, off + k); off += k;
+        blocks.push({ d: d, e: rsEcc(d, ecLen) });
+      }
+    }
+    var out = [], maxD = 0;
+    for (i = 0; i < blocks.length; i++) maxD = Math.max(maxD, blocks[i].d.length);
+    for (i = 0; i < maxD; i++) for (var b2 = 0; b2 < blocks.length; b2++) if (i < blocks[b2].d.length) out.push(blocks[b2].d[i]);
+    for (i = 0; i < ecLen; i++) for (var b3 = 0; b3 < blocks.length; b3++) out.push(blocks[b3].e[i]);
+    return out;
+  }
+
+  function maskFn(m, i, j) {
+    switch (m) {
+      case 0: return (i + j) % 2 === 0;
+      case 1: return i % 2 === 0;
+      case 2: return j % 3 === 0;
+      case 3: return (i + j) % 3 === 0;
+      case 4: return (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0;
+      case 5: return ((i * j) % 2) + ((i * j) % 3) === 0;
+      case 6: return (((i * j) % 2) + ((i * j) % 3)) % 2 === 0;
+      default: return (((i + j) % 2) + ((i * j) % 3)) % 2 === 0;
+    }
+  }
+
+  function build(v, cw, mask) {
+    var n = 17 + 4 * v, m = [], i, j, r, c;
+    for (i = 0; i < n; i++) m.push(new Array(n).fill(null));
+    function probe(r0, c0) {
+      for (r = -1; r <= 7; r++) for (c = -1; c <= 7; c++) {
+        var rr = r0 + r, cc = c0 + c;
+        if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+        m[rr][cc] = ((r >= 0 && r <= 6 && (c === 0 || c === 6)) || (c >= 0 && c <= 6 && (r === 0 || r === 6)) || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0;
+      }
+    }
+    probe(0, 0); probe(n - 7, 0); probe(0, n - 7);
+    var ac = ALIGN[v];
+    for (i = 0; i < ac.length; i++) for (j = 0; j < ac.length; j++) {
+      var ar = ac[i], acc = ac[j];
+      if (m[ar][acc] !== null) continue;
+      for (r = -2; r <= 2; r++) for (c = -2; c <= 2; c++)
+        m[ar + r][acc + c] = (r === -2 || r === 2 || c === -2 || c === 2 || (r === 0 && c === 0)) ? 1 : 0;
+    }
+    for (i = 8; i < n - 8; i++) { if (m[i][6] === null) m[i][6] = (i % 2 === 0) ? 1 : 0; if (m[6][i] === null) m[6][i] = (i % 2 === 0) ? 1 : 0; }
+    var fmt = bch15((0 << 3) | mask);   // '00' = ECC Level M
+    for (i = 0; i < 15; i++) {
+      var bit = (fmt >> i) & 1;
+      if (i < 6) m[i][8] = bit; else if (i < 8) m[i + 1][8] = bit; else m[n - 15 + i][8] = bit;
+      if (i < 8) m[8][n - i - 1] = bit; else if (i < 9) m[8][15 - i - 1 + 1] = bit; else m[8][15 - i - 1] = bit;
+    }
+    m[n - 8][8] = 1;
+    if (v >= 7) {
+      var vb = bch18(v);
+      for (i = 0; i < 18; i++) {
+        var b = (vb >> i) & 1;
+        m[Math.floor(i / 3)][(i % 3) + n - 8 - 3] = b;
+        m[(i % 3) + n - 8 - 3][Math.floor(i / 3)] = b;
+      }
+    }
+    // 데이터 배치 (지그재그)
+    var inc = -1, row = n - 1, bitIdx = 7, byteIdx = 0;
+    for (var col = n - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      while (true) {
+        for (var cc2 = 0; cc2 < 2; cc2++) {
+          if (m[row][col - cc2] === null) {
+            var dark = 0;
+            if (byteIdx < cw.length) dark = (cw[byteIdx] >>> bitIdx) & 1;
+            if (maskFn(mask, row, col - cc2)) dark ^= 1;
+            m[row][col - cc2] = dark;
+            bitIdx--; if (bitIdx === -1) { byteIdx++; bitIdx = 7; }
+          }
+        }
+        row += inc;
+        if (row < 0 || row >= n) { row -= inc; inc = -inc; break; }
+      }
+    }
+    return m;
+  }
+
+  function penalty(m) {
+    var n = m.length, s = 0, i, j, k;
+    for (i = 0; i < n; i++) for (var dir = 0; dir < 2; dir++) {
+      var run = 1, prev = dir ? m[0][i] : m[i][0];
+      for (j = 1; j < n; j++) {
+        var v2 = dir ? m[j][i] : m[i][j];
+        if (v2 === prev) run++; else { if (run >= 5) s += 3 + (run - 5); run = 1; prev = v2; }
+      }
+      if (run >= 5) s += 3 + (run - 5);
+    }
+    for (i = 0; i < n - 1; i++) for (j = 0; j < n - 1; j++) {
+      var a = m[i][j];
+      if (a === m[i][j + 1] && a === m[i + 1][j] && a === m[i + 1][j + 1]) s += 3;
+    }
+    var pat = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
+    for (i = 0; i < n; i++) for (j = 0; j + 11 <= n; j++) {
+      var okR = true, okC = true;
+      for (k = 0; k < 11; k++) { if (m[i][j + k] !== pat[k]) okR = false; if (m[j + k][i] !== pat[k]) okC = false; }
+      if (okR) s += 40; if (okC) s += 40;
+    }
+    var dark = 0;
+    for (i = 0; i < n; i++) for (j = 0; j < n; j++) if (m[i][j]) dark++;
+    s += Math.floor(Math.abs(dark * 100 / (n * n) - 50) / 5) * 10;
+    return s;
+  }
+
+  function make(text) {
+    var bytes = utf8(text), v = 1;
+    while (v <= 10) { if (bytes.length <= dataCap(v) - (v < 10 ? 2 : 3)) break; v++; }
+    if (v > 10) { v = 10; bytes = bytes.slice(0, dataCap(10) - 3); }
+    var cw = buildCodewords(v, bytes), best = null, bs = Infinity;
+    for (var mk = 0; mk < 8; mk++) {
+      var m = build(v, cw, mk), p = penalty(m);
+      if (p < bs) { bs = p; best = m; }
+    }
+    return best;
+  }
+
+  function draw(canvas, text, px) {
+    var m;
+    try { m = make(text); } catch (e) { m = null; }
+    var ctx = canvas.getContext('2d');
+    if (!m) { canvas.width = canvas.height = 8; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 8, 8); return; }
+    var n = m.length, q = 4, total = n + q * 2, scale = Math.max(2, Math.floor((px || 180) / total));
+    canvas.width = canvas.height = total * scale;
+    canvas.style.width = canvas.style.height = (total * scale) + 'px';
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#0F172A';
+    for (var i = 0; i < n; i++) for (var j = 0; j < n; j++)
+      if (m[i][j]) ctx.fillRect((j + q) * scale, (i + q) * scale, scale, scale);
+  }
+  return { draw: draw, make: make };
+})();
+
+/* ============================================================
+   ScrapLens — 적재 전 혼입 스크리닝 & 품질 이력 카드
+   단일 HTML. 서버·DB 없음.
+   성분 측정 / 재질 확정 / 공식 구매등급 / 가격 / 중량 산정 없음.
+   ============================================================ */
+
+/* ── ① Teachable Machine 모델 URL (한 개. 여기만 바꾸면 됩니다) ──────
+   teachablemachine.withgoogle.com → Image Project → Standard image model
+   클래스 3개를 아래 이름과 '철자까지 똑같이' 만드세요.
+       고철  /  전선·케이블  /  플라스틱·고무
+   Export Model → Tensorflow.js → Upload (shareable link) → 나온 주소를 붙여넣기
+   주소는 반드시 슬래시(/)로 끝나야 합니다.                              */
+const MODEL_URL = "https://teachablemachine.withgoogle.com/models/3AmsRYRaS/";
+
+/* 파일을 다시 만들지 않고도 모델을 붙일 수 있는 우회로.
+   배포 주소 뒤에 ?model=https://teachablemachine.withgoogle.com/models/XXXX/ 를 붙여 한 번 열면
+   그 폰에 저장되고, 이후에는 주소만으로 계속 동작합니다.
+   teachablemachine.withgoogle.com 주소만 받아들입니다. */
+let MODEL_URL_ACTIVE = MODEL_URL;
+function resolveModelUrl() {
+  const ok = (x) => /^https:\/\/teachablemachine\.withgoogle\.com\/models\/[A-Za-z0-9_-]{4,}\/?$/.test(x || '');
+  const norm = (x) => x.replace(/\/?$/, '/');
+  // 우선순위: ?model= (명시적 지정) → 파일에 박힌 상수 → 예전에 저장된 값
+  // 상수가 저장값보다 앞이어야, 옛 주소를 한 번 넣어본 폰이 계속 옛 모델을 쓰는 사고를 막습니다.
+  let q = null;
+  try { q = new URLSearchParams(location.search).get('model'); } catch (e) { }
+  if (q && ok(q)) { try { localStorage.setItem('scraplens.model', q); } catch (e) { } return norm(q); }
+  if (ok(MODEL_URL)) return norm(MODEL_URL);
+  try { const s = localStorage.getItem('scraplens.model'); if (ok(s)) return norm(s); } catch (e) { }
+  return MODEL_URL;                               // 아직 설정 안 됨 → 샘플 모드
+}
+
+/* ── ② 임계값 ─────────────────────────────────────────────────── */
+const TH = {
+  CONF_HIGH: 0.80,   // 평균 확신도 0.80 이상 → 결과 표시
+  CONF_LOW: 0.60,    // 0.60~0.79 → 추가 사진 요청 / 0.60 미만 → 숙련자 확인 필요
+  TILE_MIN: 0.50,    // 칸 하나를 확정하는 최소 확신도. 미달이면 '판정어려움' 칸
+  RISK_HINT: 0.35,   // 칸을 못 먹었어도 이 확률 이상이면 '약한 신호'로 표시 (놓치는 것보다 낫다)
+  MIX_SEPARATE: 22,  // 혼입 구역 비율(%)이 이 값을 넘으면 조치 제안을 '별도 용기에 분리'로
+  DARK_MEAN: 55,     // 프레임 평균 밝기 미달 → 판정하지 않고 재촬영
+  SHARP_VAR: 16,     // 선명도(라플라시안) 미달 → 재촬영 (흔들림)
+  MISMATCH_LEARN: 3  // 같은 원인 불일치 N건 → 다음 촬영 확인 목록에 자동 추가
+};
+
+/* 격자 — 사진 한 장을 이 칸수로 잘라 칸마다 분류하고, 혼입 칸 수 ÷ 전체 칸 수를 씁니다 */
+const GRID = { cols: 3, rows: 3 };            // 3×3 = 9칸 (한 칸 ≈ 11%)
+const TILE_N = GRID.cols * GRID.rows;
+
+const CLS_BASE = '고철';                       // 이 클래스로 잡힌 칸은 혼입이 아님
+const CONTAM = ['전선·케이블', '플라스틱·고무'];  // 혼입물 2종
+const CLS_BG = '바닥·배경';                     // (선택) 학습에 이 클래스를 넣으면, 적재물이 없는
+//                                                칸은 비율 계산의 분모에서 빠집니다.
+//                                                학습하지 않으면 이 클래스는 그냥 나타나지 않습니다.
+const CLASSES = [CLS_BASE].concat(CONTAM);
+const CLS_UNSURE = '판정어려움';
+
+const PROCESSES = ['절단·가공', '프레스·판금', '선반·밀링', '설비 해체', '건설·철거', '기타'];
+const ACTIONS = ['그대로 적재', '이물질 제거 후 적재', '별도 용기에 분리', '추가 사진 촬영', '숙련자에게 확인 요청', '인수·적재 보류', '전문 성분검사 대상'];
+/* 적재물이 실제로 달라지는 조치만 '조치 후' 사진이 의미가 있습니다.
+   아무것도 치우지 않은 건에 전후 사진을 붙이면 근거가 아니라 노이즈입니다. */
+const ACTION_CHANGES = ['이물질 제거 후 적재', '별도 용기에 분리'];
+function needsAfterShot(action) { return ACTION_CHANGES.indexOf(action) >= 0; }
+const SUPPLIERS = ['A수집상', 'B수집상', 'C수집상'];
+
+const PCODE = { '절단·가공': 'CUT', '프레스·판금': 'PRS', '선반·밀링': 'LTH', '설비 해체': 'DSM', '건설·철거': 'DEM', '기타': 'ETC' };
+const CCODE = { '전선·케이블': 'CBL', '플라스틱·고무': 'PLR' };
+const CSHORT = { '전선·케이블': '케이블', '플라스틱·고무': '플라스틱' };
+const ACODE = { '그대로 적재': 'AS', '이물질 제거 후 적재': 'CLN', '별도 용기에 분리': 'SEP', '추가 사진 촬영': 'PHT', '숙련자에게 확인 요청': 'EXP', '인수·적재 보류': 'HLD', '전문 성분검사 대상': 'LAB' };
+
+/* ── 상태 ───────────────────────────────────────────────────── */
+const S = {
+  role: 'collector', tab: 'shoot', muted: false,
+  myCompany: 'A수집상',
+  modelStatus: 'idle',      // idle | loading | ready | failed
+  sampleMode: false, sampleReason: '', sampleFrom: '',
+  cameraOn: false,
+  sampleRunning: false, sampleAbort: false, sampleStep: '',
+  cards: [], checklist: [], lastRemoved: null,
+  draft: null
+};
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = (x) => Math.round(x * 100) + '%';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const tilesOf = (mixPct) => Math.round(mixPct * TILE_N / 100);
+
+function pad(n, w) { return String(n).padStart(w || 2, '0'); }
+function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+function hhmm(t) { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function mdhm(t) { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hhmm(t); }
+function etaText(t) {
+  const diff = Math.round((t - Date.now()) / 60000);
+  if (diff <= 0) return hhmm(t) + ' · 도착 예정 시각 지남';
+  if (diff < 60) return hhmm(t) + ' · 약 ' + diff + '분 후';
+  return hhmm(t) + ' · 약 ' + Math.round(diff / 60) + '시간 후';
+}
+function nextId() {
+  const day = ymd(new Date());
+  let n = 0;
+  S.cards.forEach(c => { const m = /^SCRAP-(\d{8})-(\d{3})$/.exec(c.id); if (m && m[1] === day) n = Math.max(n, +m[2]); });
+  return 'SCRAP-' + day + '-' + pad(n + 1, 3);
+}
+
+/* ── 알림음 (Web Audio API로 생성. 음원 파일 없음 · 마이크 사용 안 함) ── */
+const Sound = {
+  ctx: null,
+  init() {
+    if (this.ctx) return this.ctx;
+    try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; }
+    return this.ctx;
+  },
+  beep(type, freq, ms, at) {
+    if (S.muted) return;
+    const ctx = this.init(); if (!ctx) return;
+    const t0 = ctx.currentTime + (at || 0), dur = ms / 1000;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(0.15, t0 + 0.005);      // 시작 5ms 램프
+    g.gain.setValueAtTime(0.15, t0 + Math.max(0.006, dur - 0.008));
+    g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.01);
+  },
+  ok() { this.beep('sine', 880, 80); },
+  retry() { this.beep('sine', 660, 120); },
+  fixed() { this.beep('triangle', 880, 70); this.beep('triangle', 1320, 70, 0.07); },
+  sent() { this.beep('triangle', 1320, 80); this.beep('triangle', 880, 140, 0.08); },
+  danger() {
+    for (let i = 0; i < 3; i++) this.beep('square', 990, 100, i * 0.12);
+    if (!S.muted && navigator.vibrate) { try { navigator.vibrate([100, 60, 100, 60, 100]); } catch (e) { } }
+  }
+};
+
+/* ── 저장 (localStorage, try/catch) ──────────────────────────── */
+const KEY = 'scraplens.v2';
+function persist() {
+  const payload = {
+    muted: S.muted, myCompany: S.myCompany, checklist: S.checklist,
+    cards: S.cards.map(c => Object.assign({}, c, {
+      photoBefore: c.syn ? null : c.photoBefore, photoAfter: c.syn ? null : c.photoAfter
+    }))
+  };
+  try { localStorage.setItem(KEY, JSON.stringify(payload)); }
+  catch (e) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(Object.assign({}, payload, {
+        cards: payload.cards.map(c => Object.assign({}, c, { photoBefore: null, photoAfter: null }))
+      })));
+    } catch (e2) { /* 저장 불가 — 메모리로만 동작 */ }
+  }
+}
+function restore() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) { return false; }
+  if (!raw) return false;
+  try {
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.cards) || !d.cards.length) return false;
+    S.cards = d.cards; S.checklist = d.checklist || []; S.muted = !!d.muted; S.myCompany = d.myCompany || 'A수집상';
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ── 합성 사진 (더미·샘플용 — 카메라 없이도 화면이 채워지도록) ────── */
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const photoCache = {};
+const BASE_KINDS = ['plate', 'bar', 'chip', 'debris'];
+function makePhoto(kind, opt) {
+  opt = opt || {};
+  const key = kind + '|' + (opt.risk || '') + '|' + (opt.seed || 0) + '|' + (opt.fixed ? 1 : 0);
+  if (photoCache[key]) return photoCache[key];
+  const W = 288, H = 216, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), R = rng((opt.seed || 7) * 977 + kind.length * 31 + (opt.fixed ? 5 : 0));
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#8A94A3'); sky.addColorStop(.45, '#6E7787'); sky.addColorStop(1, '#4A515E');
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 900; i++) { g.fillStyle = 'rgba(0,0,0,' + (R() * .12).toFixed(3) + ')'; g.fillRect(R() * W, R() * H, 2, 2); }
+  const steel = ['#9AA4B2', '#7C8695', '#B5BEC9', '#68717E', '#A79A8E', '#8C7A69'];
+  function poly(pts, fill) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = 'rgba(20,25,35,.45)'; g.lineWidth = 1; g.stroke(); }
+  if (kind === 'plate') {
+    for (let i = 0; i < 16; i++) {
+      const x = R() * W - 20, y = 40 + R() * (H - 60), w = 55 + R() * 95, h = 9 + R() * 16, s = (R() - .5) * .5;
+      poly([[x, y], [x + w, y + w * s], [x + w, y + w * s + h], [x, y + h]], steel[(R() * steel.length) | 0]);
+    }
+  } else if (kind === 'bar') {
+    for (let i = 0; i < 20; i++) {
+      const x = -20 + R() * W, y = 30 + R() * (H - 40), len = 90 + R() * 150, th = 6 + R() * 10, a = (R() - .5) * .9;
+      g.save(); g.translate(x, y); g.rotate(a);
+      g.fillStyle = steel[(R() * steel.length) | 0]; g.fillRect(0, 0, len, th);
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, 0, len, 2); g.restore();
+    }
+  } else if (kind === 'chip') {
+    for (let i = 0; i < 260; i++) {
+      const x = R() * W, y = 25 + R() * (H - 30), r = 4 + R() * 9;
+      g.beginPath(); g.arc(x, y, r, R() * 6, R() * 6 + 3.4);
+      g.strokeStyle = ['#B9C2CC', '#93A0AD', '#C9B79F', '#7E8A97'][(R() * 4) | 0]; g.lineWidth = 1.6 + R() * 1.6; g.stroke();
+    }
+  } else {
+    for (let i = 0; i < 22; i++) {
+      const x = R() * W, y = 30 + R() * (H - 45), w = 18 + R() * 50, h = 12 + R() * 34;
+      poly([[x, y], [x + w, y - 4 + R() * 8], [x + w - R() * 10, y + h], [x + R() * 8, y + h - 5]], steel[(R() * steel.length) | 0]);
+    }
+  }
+  if (!opt.fixed && opt.risk === '전선·케이블') {
+    for (let i = 0; i < 7; i++) {
+      const c = ['#D94B4B', '#3D6FD0', '#2B2F36', '#E0B23C', '#F2F2F2'][(R() * 5) | 0];
+      g.beginPath(); let x = R() * W, y = 40 + R() * (H - 60); g.moveTo(x, y);
+      for (let k = 0; k < 5; k++) { x += 18 + R() * 26; y += (R() - .5) * 44; g.quadraticCurveTo(x - 12, y + (R() - .5) * 26, x, y); }
+      g.strokeStyle = c; g.lineWidth = 3.4; g.lineCap = 'round'; g.stroke();
+    }
+  }
+  if (!opt.fixed && opt.risk === '플라스틱·고무') {
+    for (let i = 0; i < 7; i++) {
+      g.beginPath(); g.ellipse(R() * W, 40 + R() * (H - 60), 12 + R() * 22, 8 + R() * 14, R() * 3, 0, 7);
+      g.fillStyle = ['#2E7DD1', '#D8D2C6', '#2B2B2E', '#C64B3A'][(R() * 4) | 0]; g.fill();
+    }
+  }
+  g.fillStyle = 'rgba(255,240,200,.10)'; g.fillRect(0, 0, W, H * .4);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, H - 26, W, 26);
+  g.font = '600 11px monospace'; g.fillStyle = 'rgba(255,255,255,.82)';
+  g.fillText((opt.fixed ? 'AFTER' : 'BEFORE') + ' · ' + (opt.label || kind).toUpperCase(), 8, H - 9);
+  const url = cv.toDataURL('image/jpeg', 0.55);
+  photoCache[key] = url; return url;
+}
+function photoOf(card, which) {
+  const direct = which === 'after' ? card.photoAfter : card.photoBefore;
+  if (direct) return direct;
+  const kind = BASE_KINDS[(card.seed || 0) % BASE_KINDS.length];
+  return makePhoto(kind, {
+    risk: card.risks[0] ? card.risks[0].label : '', seed: card.seed || 3,
+    fixed: which === 'after', label: which === 'after' ? '조치후' : '조치전'
+  });
+}
+
+/* ── 칸 결과 만들기 (더미·샘플용) ───────────────────────────── */
+function simTiles(mixPct, labels, seed, unsureN) {
+  const R = rng((seed || 1) * 7919 + mixPct * 13);
+  const want = tilesOf(mixPct), tiles = [];
+  for (let i = 0; i < TILE_N; i++) tiles.push({ cls: CLS_BASE, p: 0.82 + R() * 0.15 });
+  const idx = [];
+  for (let i = 0; i < TILE_N; i++) idx.push(i);
+  for (let i = idx.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; const t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+  let k = 0;
+  for (let n = 0; n < want && k < idx.length; n++, k++) {
+    tiles[idx[k]] = { cls: (labels && labels.length) ? labels[n % labels.length] : CONTAM[0], p: 0.62 + R() * 0.32 };
+  }
+  for (let n = 0; n < (unsureN || 0) && k < idx.length; n++, k++) {
+    tiles[idx[k]] = { cls: CLS_UNSURE, p: 0.30 + R() * 0.18 };
+  }
+  return tiles;
+}
+function summarize(tiles) {
+  let mixN = 0, unsure = 0, bg = 0, sum = 0;
+  const won = {}, best = {};
+  tiles.forEach(t => {
+    sum += t.p;
+    if (t.cls === CLS_UNSURE) unsure++;
+    else if (t.cls === CLS_BG) bg++;
+    else if (CONTAM.indexOf(t.cls) >= 0) { mixN++; won[t.cls] = (won[t.cls] || 0) + 1; best[t.cls] = Math.max(best[t.cls] || 0, t.p); }
+  });
+  const risks = CONTAM.filter(k => (won[k] || 0) > 0 || (best[k] || 0) >= TH.RISK_HINT)
+    .map(k => ({ label: k, conf: best[k] || 0, tiles: won[k] || 0 }))
+    .sort((a, b) => b.tiles - a.tiles || b.conf - a.conf);
+  // 적재물이 없는 칸(바닥·배경)은 분모에서 뺍니다 — 프레임이 아니라 적재물 대비 비율이어야 하므로
+  const eff = TILE_N - bg;
+  return {
+    mix: eff > 0 ? Math.round(mixN / eff * 100) : 0,
+    mixN: mixN, eff: eff, bg: bg, unsure: unsure,
+    conf: sum / TILE_N, risks: risks
+  };
+}
+
+/* ── ③ 더미 데이터 12건 (처음 열어도 입고예정·공급처 경향이 채워짐) ── */
+function seedDummy() {
+  const now = Date.now(), M = 60000;
+  const raw = [
+    // A수집상 · 설비 해체 · 케이블 미분리 → 입고 불일치 3건 (여기에 몰아둔 것이 의도)
+    { sup: 'A수집상', site: '대성정밀 3공장', proc: '설비 해체', mix: 33, after: 11, labels: ['전선·케이블'], act: '이물질 제거 후 적재', st: 'arrived', at: -1740, eta: -1500, arr: { mix: 33, risks: ['전선·케이블'], reason: '케이블 미분리' } },
+    { sup: 'A수집상', site: '한주기계 해체현장', proc: '설비 해체', mix: 22, after: 11, labels: ['전선·케이블'], act: '이물질 제거 후 적재', st: 'arrived', at: -1420, eta: -1200, arr: { mix: 22, risks: ['전선·케이블'], reason: '케이블 미분리' } },
+    { sup: 'A수집상', site: '신영ENG 창고', proc: '설비 해체', mix: 11, after: 11, labels: ['전선·케이블'], act: '그대로 적재', st: 'arrived', at: -1080, eta: -900, arr: { mix: 22, risks: ['전선·케이블'], reason: '케이블 미분리' } },
+    { sup: 'A수집상', site: '동방철재 절단장', proc: '절단·가공', mix: 0, after: 0, labels: [], act: '그대로 적재', st: 'arrived', at: -760, eta: -640, arr: { mix: 0, risks: [], reason: '' } },
+    { sup: 'A수집상', site: '보성프레스', proc: '프레스·판금', mix: 22, after: 0, labels: ['플라스틱·고무'], act: '이물질 제거 후 적재', st: 'sent', at: -38, eta: 46 },
+    // B수집상
+    { sup: 'B수집상', site: '유일정공 선반동', proc: '선반·밀링', mix: 0, after: 0, labels: [], act: '그대로 적재', st: 'arrived', at: -1320, eta: -1140, arr: { mix: 0, risks: [], reason: '' } },
+    { sup: 'B수집상', site: '유일정공 선반동', proc: '선반·밀링', mix: 11, after: 0, labels: ['플라스틱·고무'], act: '이물질 제거 후 적재', st: 'arrived', at: -900, eta: -700, arr: { mix: 0, risks: [], reason: '' } },
+    { sup: 'B수집상', site: '삼우건설 3구역', proc: '건설·철거', mix: 11, after: 11, labels: ['플라스틱·고무'], act: '추가 사진 촬영', st: 'ack', at: -52, eta: 22 },
+    { sup: 'B수집상', site: '경남중공업 해체', proc: '설비 해체', mix: 11, after: 11, labels: ['전선·케이블'], act: '숙련자에게 확인 요청', st: 'sent', at: -21, eta: 68, lowConf: 0.57, unsure: 3 },
+    // C수집상
+    { sup: 'C수집상', site: '태산철거 야드', proc: '건설·철거', mix: 44, after: 11, labels: ['전선·케이블', '플라스틱·고무'], act: '별도 용기에 분리', st: 'sent', at: -14, eta: 35 },
+    { sup: 'C수집상', site: '금호절단 A라인', proc: '절단·가공', mix: 0, after: 0, labels: [], act: '그대로 적재', st: 'arrived', at: -1500, eta: -1320, arr: { mix: 0, risks: [], reason: '' } },
+    { sup: 'C수집상', site: '대현판금', proc: '프레스·판금', mix: 11, after: 0, labels: ['플라스틱·고무'], act: '이물질 제거 후 적재', st: 'ack', at: -66, eta: 95 }
+  ];
+  S.cards = raw.map((r, i) => {
+    const shotAt = now + r.at * M;
+    const tiles = simTiles(r.mix, r.labels, i + 2, r.unsure || 0);
+    const tilesAfter = simTiles(r.after, r.labels, i + 40, 0);
+    const sum = summarize(tiles), sumA = summarize(tilesAfter);
+    const card = {
+      id: 'SCRAP-' + ymd(new Date(shotAt)) + '-' + pad(i + 1, 3),
+      supplier: r.sup, site: r.site, process: r.proc,
+      vehicle: '경남' + (80 + i) + '바' + (1000 + i * 137).toString().slice(0, 4),
+      tons: [1.2, 2.4, 3.1, 4.6, 2.0, 1.5, 2.8, 5.2, 1.1, 3.6, 4.0, 2.2][i],
+      shotAt: shotAt, eta: now + r.eta * M,
+      tiles: tiles, tilesAfter: tilesAfter,
+      mix: sum.mix, mixAfter: sumA.mix, unsure: sum.unsure,
+      conf: r.lowConf != null ? r.lowConf : sum.conf,
+      risks: sum.risks,
+      action: r.act,
+      reasons: r.labels.length ? r.labels.map(l => CSHORT[l] + ' 의심 칸 감지') : ['혼입 칸 없음'],
+      depart: r.act === '인수·적재 보류' ? '보류 · 출발 안 함' : (r.labels.length ? '조치 완료 · 출발' : '정상 · 출발'),
+      status: r.st, arrival: null, syn: true, seed: i + 2,
+      photoBefore: null, photoAfter: null
+    };
+    if (r.arr) {
+      card.arrival = {
+        mix: r.arr.mix, risks: r.arr.risks, reason: r.arr.reason,
+        match: !r.arr.reason, at: card.eta + 6 * M
+      };
+    }
+    return card;
+  });
+  S.checklist = [];
+  // 부팅 시 autoLearn을 부르지 않습니다 — 더미에 이미 불일치 3건(임계값)이 쌓여 있으므로,
+  // 시연에서 [도착] 판정 한 건을 저장하는 순간 확인 목록이 '무대에서 새로' 추가됩니다.
+}
+function resetDemo() {
+  try { localStorage.removeItem(KEY); } catch (e) { }
+  S.cards = []; S.checklist = []; S.lastRemoved = null;
+  seedDummy(); persist();
+}
+
+/* ── 공급처 경향 집계 ───────────────────────────────────────── */
+function trends() {
+  const map = {};
+  SUPPLIERS.forEach(s => map[s] = { sup: s, sent: 0, judged: 0, mismatch: 0, causes: {}, procs: {} });
+  S.cards.forEach(c => {
+    const m = map[c.supplier] || (map[c.supplier] = { sup: c.supplier, sent: 0, judged: 0, mismatch: 0, causes: {}, procs: {} });
+    m.sent++;
+    if (c.arrival) {
+      m.judged++;
+      if (!c.arrival.match) {
+        m.mismatch++;
+        const cause = c.arrival.reason || '사유 미기재';
+        m.causes[cause] = (m.causes[cause] || 0) + 1;
+        m.procs[c.process] = (m.procs[c.process] || 0) + 1;
+      }
+    }
+  });
+  return Object.values(map).map(m => {
+    m.rate = m.judged ? m.mismatch / m.judged : 0;
+    m.topCauses = Object.entries(m.causes).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    m.topProc = Object.entries(m.procs).sort((a, b) => b[1] - a[1])[0] || null;
+    return m;
+  }).sort((a, b) => b.rate - a.rate || b.sent - a.sent);
+}
+const CAUSE_TO_CHECK = {
+  '케이블 미분리': '케이블·전선 분리 확인',
+  '플라스틱 미제거': '플라스틱·고무 제거 확인',
+  '혼입 비율 상이': '적재물 전체 사진 재확인'
+};
+function autoLearn(silent) {
+  let added = null;
+  trends().forEach(t => {
+    t.topCauses.forEach(([cause, n]) => {
+      if (n < TH.MISMATCH_LEARN) return;
+      const label = CAUSE_TO_CHECK[cause] || (cause + ' 확인');
+      if (S.checklist.some(x => x.label === label && x.supplier === t.sup)) return;
+      const item = { label: label, supplier: t.sup, cause: cause, proc: t.topProc ? t.topProc[0] : '', n: n, at: Date.now() };
+      S.checklist.push(item); added = item;
+    });
+  });
+  if (added && !silent) Sound.ok();
+  return added;
+}
+function myChecklist() { return S.checklist.filter(x => x.supplier === S.myCompany); }
+
+/* ============================================================
+   화면 · 흐름
+   ============================================================ */
+let videoEl = null, mediaStream = null, model = null;
+let forceScenario = null;
+let heatSeq = 0, heatJobs = [];
+
+function toast(msg, ms) {
+  const r = $('#toastRoot'); r.innerHTML = '<div class="toast">' + esc(msg) + '</div>';
+  clearTimeout(toast._t); toast._t = setTimeout(() => { r.innerHTML = ''; }, ms || 2200);
+}
+function openSheet(html, bind) {
+  const r = $('#modalRoot');
+  r.innerHTML = '<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>';
+  $('#scrim').addEventListener('click', e => { if (e.target.id === 'scrim') closeSheet(); });
+  if (bind) bind(r);
+  flushHeat();
+}
+function closeSheet() { $('#modalRoot').innerHTML = ''; }
+function loadImg(url) {
+  return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; });
+}
+
+function statusPill(kind, text) {
+  const map = { ok: ['s-ok', '✓'], warn: ['s-warn', '!'], dang: ['s-dang', '✕'], unk: ['s-unk', '?'] };
+  const m = map[kind] || map.unk;
+  return '<span class="pill ' + m[0] + '"><span class="ic" aria-hidden="true">' + m[1] + '</span>' + esc(text) + '</span>';
+}
+function mixKind(mix) { return mix === 0 ? 'ok' : (mix > TH.MIX_SEPARATE ? 'dang' : 'warn'); }
+function confKind(c) { return c >= TH.CONF_HIGH ? 'ok' : (c >= TH.CONF_LOW ? 'warn' : 'unk'); }
+
+/* ── 히트맵 (칸 판정 근거) ─────────────────────────────────── */
+function heatCanvas(url, tiles, label, cls) {
+  const id = 'ht' + (++heatSeq);
+  heatJobs.push({ id: id, url: url, tiles: tiles });
+  return '<canvas id="' + id + '" class="heat ' + (cls || '') + '" width="288" height="216" role="img" aria-label="' + esc(label) + '"></canvas>';
+}
+async function flushHeat() {
+  const jobs = heatJobs; heatJobs = [];
+  for (let n = 0; n < jobs.length; n++) {
+    const j = jobs[n], cv = document.getElementById(j.id);
+    if (!cv) continue;
+    const im = await loadImg(j.url); if (!im) continue;
+    const g = cv.getContext('2d');
+    g.drawImage(im, 0, 0, cv.width, cv.height);
+    if (!j.tiles || !j.tiles.length) continue;
+    const tw = cv.width / GRID.cols, th = cv.height / GRID.rows;
+    j.tiles.forEach((t, i) => {
+      const x = (i % GRID.cols) * tw, y = Math.floor(i / GRID.cols) * th;
+      if (CONTAM.indexOf(t.cls) >= 0) {
+        g.fillStyle = 'rgba(239,68,68,.40)'; g.fillRect(x, y, tw, th);
+        g.strokeStyle = '#EF4444'; g.lineWidth = 2.5; g.strokeRect(x + 1.5, y + 1.5, tw - 3, th - 3);
+        g.fillStyle = 'rgba(15,23,42,.75)'; g.fillRect(x + 4, y + 4, 34, 16);
+        g.fillStyle = '#fff'; g.font = '700 11px monospace';
+        g.fillText(CCODE[t.cls] || '?', x + 8, y + 16);
+      } else if (t.cls === CLS_UNSURE) {
+        g.fillStyle = 'rgba(148,163,184,.45)'; g.fillRect(x, y, tw, th);
+        g.strokeStyle = '#94A3B8'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, tw - 2, th - 2);
+        g.fillStyle = '#fff'; g.font = '700 12px monospace'; g.fillText('?', x + 8, y + 17);
+      } else if (t.cls === CLS_BG) {
+        g.fillStyle = 'rgba(15,23,42,.42)'; g.fillRect(x, y, tw, th);
+        g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, tw - 1, th - 1);
+        g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '700 12px monospace'; g.fillText('—', x + 8, y + 17);
+      } else {
+        g.strokeStyle = 'rgba(255,255,255,.30)'; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, tw - 1, th - 1);
+      }
+    });
+  }
+}
+function heatLegend() {
+  return '<div class="wrap tiny" style="gap:10px;align-items:center">' +
+    '<span class="lg"><i style="background:rgba(239,68,68,.55);border-color:#EF4444"></i>혼입 의심 칸</span>' +
+    '<span class="lg"><i style="background:rgba(148,163,184,.5);border-color:#94A3B8"></i>판정어려움 칸</span>' +
+    '<span class="lg"><i style="background:transparent;border-color:#CBD5E1"></i>고철 칸</span>' +
+    '<span class="lg"><i style="background:rgba(15,23,42,.45);border-color:#64748B"></i>배경 · 분모 제외</span></div>';
+}
+
+/* ── 상단 공통 배너 ──────────────────────────────────────────── */
+function globalBanners() {
+  let h = '';
+  if (S.sampleRunning) {
+    h += '<div class="banner b-info"><span class="bi">▶</span><div class="grow"><b>샘플 실행 중</b> · ' + esc(S.sampleStep) +
+      '<div class="tiny" style="color:inherit;opacity:.8">카메라 없이 전체 흐름을 40초로 재생합니다.</div></div>' +
+      '<button type="button" class="btn sm sec" id="sampleStop">중지</button></div>';
+  }
+  if (S.sampleMode && !S.sampleRunning) {
+    // 무엇이 대체되고 있는지 정확히 말합니다 — 카메라가 살아 있으면 사진은 실제로 찍힙니다
+    const what = S.sampleFrom === 'camera'
+      ? '촬영이 내장 예시 사진으로 대체됩니다. 칸 판정·이력 카드·전송은 그대로 동작합니다.'
+      : (S.cameraOn
+        ? '사진은 실제로 촬영됩니다. <b>칸 판정 값만</b> 내장 예시로 대체됩니다.'
+        : '촬영과 칸 판정이 내장 예시로 대체됩니다. 이력 카드·전송은 그대로 동작합니다.');
+    h += '<div class="banner b-warn"><span class="bi">!</span><div><b>샘플 실행 모드</b> — ' + esc(S.sampleReason) +
+      '<div class="tiny" style="color:inherit;opacity:.85">' + what + '</div></div></div>';
+  }
+  return h;
+}
+function checklistBanner() {
+  const items = myChecklist();
+  if (!items.length) return '';
+  return '<div class="banner b-info"><span class="bi">☑</span><div><b>이번 촬영 확인 목록</b>' +
+    '<div style="margin-top:4px">' + items.map(i => '· ' + esc(i.label) +
+      (i.proc ? ' <span class="tiny" style="color:inherit;opacity:.8">(' + esc(i.proc) + ' 반복 불일치 ' + i.n + '건)</span>' : '')).join('<br>') + '</div></div></div>';
+}
+
+/* ── 탭 ─────────────────────────────────────────────────────── */
+const TABS = {
+  collector: [{ k: 'shoot', l: '촬영', g: '◉' }, { k: 'outbox', l: '내 전송함', g: '▤' }],
+  processor: [{ k: 'inbound', l: '입고 예정', g: '▼' }, { k: 'trend', l: '공급처 경향', g: '▥' }]
+};
+function renderTabs() {
+  $('#tabbar').innerHTML = TABS[S.role].map(t =>
+    '<button type="button" data-tab="' + t.k + '" class="' + (S.tab === t.k ? 'on' : '') + '"><span class="g" aria-hidden="true">' + t.g + '</span>' + t.l +
+    (t.k === 'inbound' ? ' (' + pendingCards().length + ')' : '') + '</button>').join('');
+  $$('#tabbar button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); window.scrollTo(0, 0); });
+  $$('#roleSeg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.role === S.role);
+    b.setAttribute('aria-selected', b.dataset.role === S.role);
+    b.onclick = () => { S.role = b.dataset.role; S.tab = TABS[S.role][0].k; render(); window.scrollTo(0, 0); };
+  });
+  const mb = $('#muteBtn');
+  mb.textContent = S.muted ? '♪ 꺼짐' : '♪ 켜짐';
+  mb.classList.toggle('off', S.muted);
+  mb.onclick = () => { S.muted = !S.muted; persist(); renderTabs(); if (!S.muted) Sound.ok(); };
+}
+function render() {
+  renderTabs();
+  const v = $('#view');
+  if (S.role === 'collector') { S.tab === 'shoot' ? viewShoot(v) : viewOutbox(v); }
+  else { S.tab === 'inbound' ? viewInbound(v) : viewTrend(v); }
+  mountViewport();        // #vp가 없으면 레이어를 숨기고, 있으면 그 자리에 겹칩니다
+  flushHeat();
+}
+
+/* ============================================================
+   화면 1 · 촬영 (수집상) — 5단계
+   ============================================================ */
+function newDraft() {
+  return {
+    step: 1, site: '', process: '', vehicle: '', tons: '',
+    shots: [], quality: null, extraWanted: false,
+    analysis: null, progress: '',
+    action: '', reasons: [], after: null, afterRes: null, card: null, sent: false,
+    noAfter: false, forceAfter: false
+  };
+}
+const STEP_LABELS = ['발생정보', '촬영', '칸 판정', '조치 선택', '조치 후·카드'];
+
+function viewShoot(root) {
+  const d = S.draft || (S.draft = newDraft());
+  let h = globalBanners() + checklistBanner();
+  h += '<div class="card col" style="gap:10px">' +
+    '<div class="row"><span class="steplab">STEP ' + d.step + '/5 · ' + STEP_LABELS[d.step - 1] + '</span>' +
+    '<span class="grow"></span><button type="button" class="iconbtn" id="resetBtn" style="min-height:36px;font-size:13px">처음부터</button></div>' +
+    '<div class="rail">' + [1, 2, 3, 4, 5].map(i => '<i class="' + (i < d.step ? 'done' : (i === d.step ? 'now' : '')) + '"></i>').join('') + '</div></div>';
+  h += '<div class="col" style="gap:14px">' + stepBody(d) + '</div>';
+  root.innerHTML = h;
+  const rb = $('#resetBtn'); if (rb) rb.onclick = () => { stopCamera(); S.draft = newDraft(); render(); };
+  const ss = $('#sampleStop'); if (ss) ss.onclick = () => { S.sampleAbort = true; };
+  bindStep(d);
+}
+function stepBody(d) {
+  if (d.step === 1) return step1(d);
+  if (d.step === 2) return step2(d);
+  if (d.step === 3) return step3(d);
+  if (d.step === 4) return step4(d);
+  return step5(d);
+}
+
+/* ── STEP 1 발생정보 ── */
+function step1(d) {
+  return '<div class="card col" style="gap:14px">' +
+    '<div><h3>발생정보</h3><p class="sub">적재 전에 어디서 나온 물건인지 먼저 남깁니다.</p></div>' +
+    '<label class="fld">내 업체명 (공급처)<select class="in" id="f_comp">' +
+    SUPPLIERS.map(s => '<option' + (S.myCompany === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></label>' +
+    '<label class="fld">발생처<input class="in" id="f_site" placeholder="예: 대성정밀 3공장" value="' + esc(d.site) + '"></label>' +
+    '<div><div class="fld" style="margin-bottom:8px">발생 공정</div><div class="chipset" id="f_proc">' +
+    PROCESSES.map(p => '<button type="button" class="chip' + (d.process === p ? ' on' : '') + '" data-v="' + esc(p) + '">' + p + '</button>').join('') + '</div></div>' +
+    '<div class="row"><label class="fld grow">차량번호<input class="in" id="f_veh" placeholder="예: 경남91바4102" value="' + esc(d.vehicle) + '"></label>' +
+    '<label class="fld" style="width:44%">예상 물량 (t)<input class="in mono" id="f_ton" inputmode="decimal" placeholder="3.2" value="' + esc(d.tons) + '"></label></div>' +
+    '<button type="button" class="btn" id="go2"' + (d.site && d.process ? '' : ' disabled') + '>촬영으로</button>' +
+    '<button type="button" class="btn sec" id="sampleRun">샘플 실행 (40초 자동 재생)</button>' +
+    '<div class="row"><button type="button" class="iconbtn grow" id="resetDemo" style="min-height:44px;font-size:14px">데모 데이터 초기화 (리허설용)</button></div>' +
+    '<p class="tiny">이 앱은 <b>고철과 혼입물(전선·케이블 / 플라스틱·고무)만 구분</b>합니다. 재질 확정·성분 측정·공식 구매등급·가격·중량 산정은 다루지 않습니다.</p></div>';
+}
+
+/* ── STEP 2 촬영 ── */
+const SHOT_PLAN = [
+  { key: 'wide', label: '① 전체 적재물', hint: '차량 적재함 전체가 화면에 들어오도록 2~3걸음 물러나세요.' },
+  { key: 'near', label: '② 가까운 표면', hint: '적재물 표면에서 50cm 이내. 혼입물이 있으면 화면 안에 들어오게.' }
+];
+function step2(d) {
+  const idx = d.shots.length, plan = SHOT_PLAN[Math.min(idx, 1)];
+  let h = '';
+  if (d.quality && !d.quality.ok) {
+    h += '<div class="banner b-warn"><span class="bi">!</span><div><b>재촬영이 필요합니다</b> — ' + esc(d.quality.msg) +
+      '<div class="tiny" style="color:inherit;opacity:.85">이 상태로는 판정하지 않습니다.</div></div></div>';
+  }
+  if (idx < 2 || d.extraWanted) {
+    h += '<div class="card col" style="gap:12px"><div><h3>' + (d.extraWanted ? '추가 사진' : plan.label) + '</h3><p class="sub">' +
+      esc(d.extraWanted ? '판정이 애매합니다. 다른 각도에서 한 장 더 찍어주세요.' : plan.hint) + '</p></div>' +
+      '<div class="viewport" id="vp" data-lab="' + esc(d.extraWanted ? '추가 각도' : plan.label) +
+      '" data-hint="' + esc(d.extraWanted ? '앞서 찍은 각도와 다르게' : plan.hint) + '"></div>' +
+      '<p class="tiny">화면의 9칸이 판정 단위입니다. 혼입물이 칸 안에 들어오게 찍어주세요.</p>' +
+      '<button type="button" class="btn" id="shutter">' + (S.cameraOn ? '촬영' : '예시 사진으로 촬영') + '</button>' +
+      (S.cameraOn ? '' : '<button type="button" class="btn sec" id="camRetry">후면 카메라 다시 시도</button>') + '</div>';
+  }
+  if (d.shots.length) {
+    h += '<div class="card col" style="gap:10px"><h2 class="sec">찍은 사진 ' + d.shots.length + '장</h2><div class="shots">' +
+      d.shots.map(s => '<div class="shot"><img src="' + s.url + '" alt="' + esc(s.label) + '"><div class="cap"><span>' + esc(s.label) +
+        '</span><span class="mono" style="color:var(--ok)">✓ 적합</span></div></div>').join('') + '</div>' +
+      '<div class="row"><button type="button" class="btn sec sm grow" id="back1">이전</button>' +
+      '<button type="button" class="btn grow" id="go3"' + (d.shots.length >= 2 ? '' : ' disabled') + '>칸 판정 시작</button></div></div>';
+  } else {
+    h += '<button type="button" class="btn sec" id="back1">이전</button>';
+  }
+  return h;
+}
+
+/* ── STEP 3 칸 판정 ── */
+function step3(d) {
+  if (!d.analysis) {
+    return '<div class="card col" style="gap:12px;align-items:center;text-align:center;padding:28px 16px">' +
+      '<div class="spin"></div><h3>칸마다 나눠 보는 중</h3>' +
+      '<p class="sub">사진을 ' + GRID.cols + '×' + GRID.rows + ' = ' + TILE_N + '칸으로 잘라 칸마다 고철인지 혼입물인지 봅니다.</p>' +
+      '<p class="mono tiny">' + esc(d.progress || '준비') + '</p></div>';
+  }
+  const a = d.analysis, mk = mixKind(a.mix);
+  let head, note;
+  if (a.conf >= TH.CONF_HIGH) { head = statusPill(mk, mk === 'ok' ? '혼입 칸 없음' : '혼입 의심 칸 있음'); note = '아래 칸 판정을 보고 조치를 고르세요.'; }
+  else if (a.conf >= TH.CONF_LOW) { head = statusPill('warn', '추가 사진 요청'); note = '평균 확신도 ' + pct(a.conf) + ' — 칸 판정이 흔들립니다. 한 장 더 찍으면 또렷해집니다.'; }
+  else { head = statusPill('unk', '숙련자 확인 필요'); note = '평균 확신도 ' + pct(a.conf) + ' — 앱 판정에 의존하지 말고 숙련자에게 확인을 요청하세요.'; }
+
+  let h = '<div class="card col" style="gap:12px">' +
+    '<div class="row">' + head + '<span class="grow"></span><span class="tiny mono">' + (a.source === 'model' ? 'TM MODEL' : 'SAMPLE') + '</span></div>' +
+    '<h3 style="margin:0">' + esc(a.headline) + '</h3>' +
+    '<p class="sub">' + esc(note) + '</p>' +
+    '<div class="bigmix"><div class="n mono">' + a.mix + '<small>%</small></div>' +
+    '<div class="col" style="gap:6px;flex:1"><div class="lab2">혼입 의심 구역 비율 <span class="tiny">(추정)</span></div>' +
+    '<div class="meter"><i style="width:' + Math.max(2, a.mix) + '%;background:var(--' + (mk === 'dang' ? 'danger' : mk === 'warn' ? 'warn' : 'ok') + ')"></i>' +
+    '<span class="mark" style="left:' + TH.MIX_SEPARATE + '%"></span></div>' +
+    '<div class="tiny mono">유효 ' + a.eff + '칸 중 ' + a.mixN + '칸' +
+    (a.bg ? ' · 배경 제외 ' + a.bg + '칸' : '') + ' · 판정어려움 ' + a.unsure + '칸 · 기준선 ' + TH.MIX_SEPARATE + '%</div></div></div>' +
+    '<p class="tiny">면적 기준의 <b>구역 비율</b>입니다. 중량 비율이 아니며 중량으로 환산하지 않습니다.</p>';
+
+  h += '<hr class="d"><h2 class="sec">칸 판정 근거</h2><div class="shots">' +
+    a.per.map((p, i) => '<div class="shot">' + heatCanvas(d.shots[i].url, p.tiles, d.shots[i].label + ' 칸 판정') +
+      '<div class="cap"><span>' + esc(d.shots[i].label) + '</span><span class="mono">' + p.mix + '%</span></div></div>').join('') +
+    '</div>' + heatLegend();
+
+  h += '<hr class="d"><h2 class="sec">혼입물</h2>';
+  if (a.risks.length) {
+    h += '<p class="tiny" style="margin-bottom:8px">칸을 못 먹은 약한 신호도 숨기지 않고 표시합니다. 놓치는 것보다 낫습니다.</p><div class="col" style="gap:8px">' +
+      a.risks.map(r => '<div class="row" style="justify-content:space-between">' +
+        statusPill(r.tiles > 0 ? 'dang' : 'warn', CSHORT[r.label] + (r.tiles > 0 ? ' · ' + r.tiles + '칸' : ' · 약한 신호')) +
+        '<span class="mono tiny">최고 확신도 ' + pct(r.conf) + '</span></div>').join('') + '</div>';
+  } else {
+    h += '<div>' + statusPill('ok', '혼입물로 잡힌 칸 없음 — 전부 고철로 판정') + '</div>';
+  }
+  h += '</div>';
+
+  h += '<div class="row">' +
+    (a.conf >= TH.CONF_LOW && a.conf < TH.CONF_HIGH ? '<button type="button" class="btn ghost grow" id="moreShot">추가 사진 촬영</button>'
+      : '<button type="button" class="btn sec grow" id="back2">다시 촬영</button>') +
+    '<button type="button" class="btn grow" id="go4">조치 선택</button></div>';
+  return h;
+}
+
+/* ── STEP 4 조치 선택 ── */
+function suggestAction(d) {
+  const a = d.analysis;
+  if (a.conf < TH.CONF_LOW) return '숙련자에게 확인 요청';
+  if (a.mix > TH.MIX_SEPARATE) return '별도 용기에 분리';
+  if (a.mix > 0) return '이물질 제거 후 적재';
+  if (a.conf < TH.CONF_HIGH) return '추가 사진 촬영';
+  return '그대로 적재';
+}
+function step4(d) {
+  const sug = suggestAction(d);
+  if (!d.action) d.action = sug;
+  return '<div class="card col" style="gap:12px">' +
+    '<div><h3>조치 선택</h3><p class="sub">AI는 제안만 합니다. 마지막 판단은 작업자가 합니다.</p></div>' +
+    '<div class="banner b-info"><span class="bi">AI</span><div><b>제안 · ' + esc(sug) + '</b>' +
+    '<div class="tiny" style="color:inherit;opacity:.85">혼입 구역 ' + d.analysis.mix + '% · 사유 ' + esc(d.reasons.join(' / ') || '특이사항 없음') + '</div></div></div>' +
+    '<div class="col" style="gap:8px" id="actList">' +
+    ACTIONS.map(a => '<button type="button" class="chip" data-v="' + esc(a) + '" style="width:100%;justify-content:space-between;min-height:var(--tap);' +
+      (d.action === a ? 'border-color:var(--accent);background:var(--tint);color:var(--accent-ink)' : '') + '">' +
+      '<span>' + esc(a) + '</span><span class="tiny mono">' + (a === sug ? 'AI 제안' : '') + (d.action === a ? ' ✓ 선택' : '') + '</span></button>').join('') + '</div>' +
+    '<div class="row"><button type="button" class="btn sec grow" id="back3">이전</button>' +
+    '<button type="button" class="btn grow" id="go5">조치 후 촬영</button></div></div>';
+}
+
+/* ── STEP 5 조치 후 재촬영 + 카드 ── */
+function step5(d) {
+  if (!d.after && !needsAfterShot(d.action) && !d.forceAfter) {
+    return '<div class="card col" style="gap:12px">' +
+      '<div><h3>재촬영이 필요하지 않습니다</h3>' +
+      '<p class="sub">선택한 조치가 <b>' + esc(d.action) + '</b>이라 적재물이 달라지지 않았습니다. ' +
+      '치운 것이 없는데 전후 사진을 붙이면 근거가 아니라 노이즈가 됩니다.</p></div>' +
+      '<div class="banner b-info"><span class="bi">☑</span><div>이력 카드에는 <b>조치 전 상태와 조치 내용</b>이 그대로 남습니다. ' +
+      '혼입 구역 비율은 ' + d.analysis.mix + '%로 기록됩니다.</div></div>' +
+      '<button type="button" class="btn" id="skipAfter">재촬영 없이 카드 만들기</button>' +
+      '<button type="button" class="btn sec" id="wantAfter">그래도 한 장 더 찍기</button>' +
+      '<button type="button" class="btn sec" id="back4">이전</button></div>';
+  }
+  if (!d.after) {
+    return '<div class="card col" style="gap:12px"><div><h3>조치 후 재촬영</h3>' +
+      '<p class="sub">선택한 조치(<b>' + esc(d.action) + '</b>)를 끝내고 같은 자리를 한 장 더 찍습니다. 비율이 얼마나 내려갔는지가 이 앱의 결과입니다.</p></div>' +
+      '<div class="viewport" id="vp" data-lab="조치 후" data-hint="조치 전과 같은 각도 · 같은 9칸으로"></div>' +
+      '<button type="button" class="btn" id="shutterAfter">' + (S.cameraOn ? '촬영' : '예시 사진으로 촬영') + '</button>' +
+      '<button type="button" class="btn sec" id="camRetry2">카메라 다시 켜기</button>' +
+      '<button type="button" class="btn sec" id="back4">이전</button></div>';
+  }
+  if (!d.afterRes) {
+    return '<div class="card col" style="gap:12px;align-items:center;text-align:center;padding:28px 16px">' +
+      '<div class="spin"></div><h3>조치 후 칸을 다시 봅니다</h3><p class="mono tiny">' + esc(d.progress || '준비') + '</p></div>';
+  }
+  const c = d.card, before = d.analysis.mix, after = d.afterRes.mix;
+  if (c.afterKind === 'none') {
+    let h0 = '<div class="card col" style="gap:12px"><h2 class="sec">조치 전 상태</h2>' +
+      '<div class="delta"><div class="dcell"><div class="tag">혼입 구역</div><div class="dn mono" style="color:var(--' +
+      (before > TH.MIX_SEPARATE ? 'danger' : before > 0 ? 'warn' : 'ok') + ')">' + before + '<small>%</small></div></div>' +
+      '<div class="dcell"><div class="tag">조치</div><div style="font-size:19px;font-weight:600;padding-top:4px">' + esc(c.action) + '</div></div></div>' +
+      '<div>' + heatCanvas(d.shots[d.shots.length - 1].url, d.analysis.per[d.analysis.per.length - 1].tiles, '조치 전 칸 판정', 'wide') + '</div>' +
+      heatLegend() + '<div>' + statusPill('unk', '재촬영 없음 · 적재물이 달라지지 않았습니다') + '</div></div>';
+    h0 += cardBlock(c, true);
+    h0 += '<div class="row">' + (d.sent
+      ? '<button type="button" class="btn ghost grow" id="newOne">새 촬영 시작</button><button type="button" class="btn sec grow" id="toOut">내 전송함</button>'
+      : '<button type="button" class="btn sec grow" id="back4">이전</button><button type="button" class="btn grow" id="sendBtn">전송</button>') + '</div>';
+    return h0;
+  }
+  let h = '<div class="card col" style="gap:12px"><h2 class="sec">조치 전 · 후</h2>' +
+    '<div class="delta">' +
+    '<div class="dcell"><div class="tag">조치 전</div><div class="dn mono" style="color:var(--' + (before > TH.MIX_SEPARATE ? 'danger' : before > 0 ? 'warn' : 'ok') + ')">' + before + '<small>%</small></div></div>' +
+    '<div class="darrow" aria-hidden="true">→</div>' +
+    '<div class="dcell"><div class="tag">조치 후</div><div class="dn mono" style="color:var(--' + (after > TH.MIX_SEPARATE ? 'danger' : after > 0 ? 'warn' : 'ok') + ')">' + after + '<small>%</small></div></div>' +
+    '<div class="dcell"><div class="tag">감소</div><div class="dn mono" style="color:var(--accent)">−' + Math.max(0, before - after) + '<small>%p</small></div></div>' +
+    '</div>' +
+    '<div class="ba">' +
+    '<div><div class="tag">BEFORE</div>' + heatCanvas(d.shots[d.shots.length - 1].url, d.analysis.per[d.analysis.per.length - 1].tiles, '조치 전 칸 판정') + '</div>' +
+    '<div><div class="tag">AFTER</div>' + heatCanvas(d.after, d.afterRes.tiles, '조치 후 칸 판정') + '</div></div>' +
+    heatLegend() +
+    '<div>' + statusPill(after === 0 ? 'ok' : 'warn', '조치 기록됨 · ' + c.action) + '</div></div>';
+  h += cardBlock(c, true);
+  h += '<div class="row">' + (d.sent
+    ? '<button type="button" class="btn ghost grow" id="newOne">새 촬영 시작</button><button type="button" class="btn sec grow" id="toOut">내 전송함</button>'
+    : '<button type="button" class="btn sec grow" id="back4b">조치 후 다시 촬영</button><button type="button" class="btn grow" id="sendBtn">전송</button>') + '</div>';
+  return h;
+}
+
+/* ── 품질 이력 카드 ── */
+function qrPayload(c) {
+  return ['SL2', c.id, c.supplier.charAt(0), PCODE[c.process] || 'ETC',
+    'MIX:' + c.mix, 'AFT:' + (c.afterKind === 'none' ? '-' : c.mixAfter),
+    'R:' + (c.risks.length ? c.risks.map(r => CCODE[r.label]).join(',') : 'NONE'),
+    'CF:' + Math.round(c.conf * 100),
+    'ACT:' + (ACODE[c.action] || 'AS'),
+    'ETA:' + hhmm(c.eta)].join('|');
+}
+function cardBlock(c, withQR) {
+  const risky = c.risks.length > 0;
+  let h = '<div class="qcard' + (risky ? ' risk' : '') + '"><div class="hd">' +
+    '<span class="id">' + esc(c.id) + '</span><span class="grow"></span>' +
+    statusPill(mixKind(c.mix), risky ? '혼입 의심 ' + c.mix + '%' : '혼입 칸 없음') + '</div><div class="bd">' +
+    '<dl style="margin:0">' +
+    '<div class="kv"><dt>발생처</dt><dd>' + esc(c.site) + '</dd></div>' +
+    '<div class="kv"><dt>공급처</dt><dd>' + esc(c.supplier) + '</dd></div>' +
+    '<div class="kv"><dt>발생 공정</dt><dd>' + esc(c.process) + '</dd></div>' +
+    '<div class="kv"><dt>촬영시각</dt><dd class="mono">' + mdhm(c.shotAt) + '</dd></div>' +
+    '<div class="kv"><dt>혼입 구역 비율</dt><dd class="mono">' + (c.afterKind === 'none'
+      ? c.mix + '% <span class="tiny">(추정) · 재촬영 없음</span>'
+      : '조치 전 ' + c.mix + '% → 조치 후 ' + c.mixAfter + '% <span class="tiny">(추정)</span>') + '</dd></div>' +
+    '<div class="kv"><dt>혼입물</dt><dd>' + (c.risks.length ? c.risks.map(r => esc(CSHORT[r.label] || r.label) +
+      ' <span class="mono tiny">' + (r.tiles > 0 ? r.tiles + '칸' : '약한 신호') + '</span>').join('<br>') : '없음') + '</dd></div>' +
+    '<div class="kv"><dt>평균 확신도</dt><dd class="mono">' + pct(c.conf) + (c.conf < TH.CONF_LOW ? ' · 숙련자 확인' : '') + '</dd></div>' +
+    '<div class="kv"><dt>작업자 조치</dt><dd>' + esc(c.action) + '</dd></div>' +
+    '<div class="kv"><dt>사유</dt><dd>' + esc(c.reasons.join(' / ') || '—') + '</dd></div>' +
+    '<div class="kv"><dt>차량 · 예상물량</dt><dd class="mono">' + esc(c.vehicle || '—') + ' · ' + (c.tons != null ? c.tons : '—') + 't</dd></div>' +
+    '<div class="kv"><dt>출발 상태</dt><dd>' + esc(c.depart) + '</dd></div></dl>';
+  h += (c.afterKind === 'none'
+    ? '<div style="margin-top:4px"><div class="tag">조치 전 ' + c.mix + '% · 조치 후 재촬영 없음</div>' +
+      heatCanvas(photoOf(c, 'before'), c.tiles, '조치 전', 'wide') + '</div>'
+    : '<div class="ba" style="margin-top:4px">' +
+      '<div><div class="tag">조치 전 ' + c.mix + '%</div>' + heatCanvas(photoOf(c, 'before'), c.tiles, '조치 전') + '</div>' +
+      '<div><div class="tag">조치 후 ' + c.mixAfter + '%</div>' + heatCanvas(photoOf(c, 'after'), c.tilesAfter, '조치 후') + '</div></div>');
+  if (withQR) {
+    h += '<hr class="d"><div class="qrbox"><canvas id="qr_' + c.id + '" width="180" height="180" aria-label="이력 카드 QR"></canvas>' +
+      '<div><div class="tiny" style="font-weight:700;color:var(--sub)">QR 내용</div><div class="legend">' + esc(qrPayload(c)) + '</div>' +
+      '<div class="legend" style="margin-top:6px;opacity:.75">MIX 조치 전 혼입 구역 % / AFT 조치 후 % / CF 평균 확신도 · CBL 케이블 / PLR 플라스틱·고무</div></div></div>';
+  }
+  h += '</div></div>';
+  return h;
+}
+function drawPendingQR() {
+  $$('canvas[id^="qr_"]').forEach(cv => {
+    const id = cv.id.slice(3);
+    const c = S.cards.concat(S.draft && S.draft.card ? [S.draft.card] : []).find(x => x.id === id);
+    if (c) QRLite.draw(cv, qrPayload(c), 180);
+  });
+}
+
+/* ── 카메라 ─────────────────────────────────────────────────── */
+function ensureVideo() {
+  if (!videoEl) {
+    videoEl = document.createElement('video');
+    videoEl.autoplay = true; videoEl.muted = true; videoEl.playsInline = true;
+    videoEl.setAttribute('playsinline', ''); videoEl.setAttribute('muted', '');
+    videoEl.setAttribute('autoplay', ''); videoEl.setAttribute('aria-label', '후면 카메라 미리보기');
+    const layer = $('#camLayer');
+    if (layer) layer.insertBefore(videoEl, layer.firstChild);   // 딱 한 번. 이후 절대 옮기지 않습니다
+  }
+  return videoEl;
+}
+async function startCamera() {
+  if (S.cameraOn && mediaStream) return true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { failCamera('이 브라우저에서 카메라를 열 수 없습니다.'); return false; }
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
+    ensureVideo().srcObject = mediaStream; S.cameraOn = true; return true;
+  } catch (e) { failCamera('카메라 권한이 없거나 사용 중입니다. https 주소인지 확인하세요.'); return false; }
+}
+function failCamera(msg) { S.cameraOn = false; if (!S.sampleMode) { S.sampleMode = true; S.sampleReason = msg; S.sampleFrom = 'camera'; } }
+function stopCamera() {
+  if (mediaStream) { try { mediaStream.getTracks().forEach(t => t.stop()); } catch (e) { } }
+  mediaStream = null; S.cameraOn = false;
+}
+/* 카메라 레이어를 현재 스텝의 #vp 자리에 겹쳐 놓습니다.
+   <video>는 이동하지 않으므로 iOS Safari의 검은 화면 문제가 생기지 않습니다. */
+function videoReady() {
+  return !!(S.cameraOn && videoEl && videoEl.videoWidth && videoEl.readyState >= 2 && !videoEl.paused);
+}
+function cameraLive() {
+  return !!(mediaStream && mediaStream.getVideoTracks().some(t => t.readyState === 'live'));
+}
+async function ensureCameraLive() {
+  if (cameraLive()) { mountViewport(); return true; }
+  stopCamera();
+  const ok = await startCamera();
+  mountViewport();
+  return ok;
+}
+function mountViewport() {
+  const layer = $('#camLayer'); if (!layer) return;
+  const vp = $('#vp'), phone = $('.phone');
+  if (!vp || !phone || !S.cameraOn || !videoEl) {
+    layer.classList.add('hidden');
+    if (vp && !S.cameraOn && !vp.querySelector('.noCam')) {
+      const ph = document.createElement('div');
+      ph.className = 'noCam';
+      ph.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8FA0B8;font-size:15px;text-align:center;padding:20px';
+      ph.innerHTML = '카메라 미리보기 없음<br><span style="font-size:13px">내장 예시 사진으로 촬영합니다</span>';
+      vp.appendChild(ph);
+    }
+    return;
+  }
+  const pr = phone.getBoundingClientRect(), vr = vp.getBoundingClientRect();
+  layer.style.left = Math.round(vr.left - pr.left) + 'px';
+  layer.style.top = Math.round(vr.top - pr.top) + 'px';
+  layer.style.width = Math.round(vr.width) + 'px';
+  layer.style.height = Math.round(vr.height) + 'px';
+  const lab = layer.querySelector('.lab'), hint = layer.querySelector('.hint');
+  if (lab) lab.textContent = vp.dataset.lab || '';
+  if (hint) hint.textContent = vp.dataset.hint || '';
+  layer.classList.remove('hidden');
+  try {
+    if (mediaStream && videoEl.srcObject !== mediaStream) videoEl.srcObject = mediaStream;
+    const p = videoEl.play(); if (p && p.catch) p.catch(() => { });
+  } catch (e) { }
+}
+function grabFrame() {
+  const cv = document.createElement('canvas'), W = 288, H = 216;
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const vw = videoEl.videoWidth, vh = videoEl.videoHeight;
+  const s = Math.min(vw / W, vh / H);
+  g.drawImage(videoEl, (vw - W * s) / 2, (vh - H * s) / 2, W * s, H * s, 0, 0, W, H);
+  return cv;
+}
+function frameQuality(cv) {
+  const w = 96, h = 72, t = document.createElement('canvas'); t.width = w; t.height = h;
+  const g = t.getContext('2d'); g.drawImage(cv, 0, 0, w, h);
+  const px = g.getImageData(0, 0, w, h).data, lum = new Float32Array(w * h);
+  let sum = 0;
+  for (let i = 0; i < w * h; i++) { const v = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]; lum[i] = v; sum += v; }
+  const mean = sum / (w * h);
+  let s2 = 0, n = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    const L = 4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - w] - lum[i + w];
+    s2 += L * L; n++;
+  }
+  const varr = Math.sqrt(s2 / n);
+  if (mean < TH.DARK_MEAN) return { ok: false, msg: '너무 어둡습니다. 조명을 등지지 말고 다시 찍어주세요.' };
+  if (varr < TH.SHARP_VAR) return { ok: false, msg: '흔들렸습니다. 팔을 고정하고 다시 찍어주세요.' };
+  return { ok: true };
+}
+function scenarioNow(d) {
+  if (forceScenario) return forceScenario;
+  return PROC_HINT[d.process] || PROC_HINT['기타'];
+}
+function syntheticShot(d, which) {
+  const sc = scenarioNow(d);
+  const kind = BASE_KINDS[(d.process.length + (which === 'after' ? 1 : 0)) % BASE_KINDS.length];
+  return makePhoto(kind, {
+    risk: which === 'after' ? '' : (sc.labels[0] || ''),
+    seed: which === 'after' ? 41 : (d.shots.length + 11),
+    fixed: which === 'after',
+    label: which === 'after' ? '조치후' : (d.shots.length === 0 ? '전체' : '근접')
+  });
+}
+function takeShot(d, forceOk) {
+  let url, q = { ok: true };
+  if (videoReady()) {
+    const cv = grabFrame();
+    q = forceOk ? { ok: true } : frameQuality(cv);
+    url = cv.toDataURL('image/jpeg', 0.7);
+  } else { url = syntheticShot(d, 'before'); }
+  d.quality = q;
+  if (!q.ok) { Sound.retry(); return false; }
+  d.shots.push({ url: url, label: d.extraWanted ? '추가 각도' : SHOT_PLAN[Math.min(d.shots.length, 1)].label });
+  d.extraWanted = false;
+  Sound.ok();
+  return true;
+}
+
+/* ── 모델 · 칸 판정 ─────────────────────────────────────────── */
+const PROC_HINT = {
+  '절단·가공': { mix: 0, labels: [], conf: .91, unsure: 0 },
+  '프레스·판금': { mix: 22, labels: ['플라스틱·고무'], conf: .87, unsure: 0 },
+  '선반·밀링': { mix: 0, labels: [], conf: .93, unsure: 0 },
+  '설비 해체': { mix: 33, labels: ['전선·케이블'], conf: .86, unsure: 1 },
+  '건설·철거': { mix: 22, labels: ['전선·케이블', '플라스틱·고무'], conf: .84, unsure: 1 },
+  '기타': { mix: 11, labels: ['플라스틱·고무'], conf: .57, unsure: 3 }
+};
+async function loadModels() {
+  S.modelStatus = 'loading';
+  if (!window.tmImage) { S.modelStatus = 'failed'; failModel('Teachable Machine 스크립트를 불러오지 못했습니다.'); return; }
+  MODEL_URL_ACTIVE = resolveModelUrl();
+  if (/REPLACE_/.test(MODEL_URL_ACTIVE)) {
+    S.modelStatus = 'failed';
+    failModel('모델 URL이 아직 없습니다. 주소 뒤에 ?model=… 을 붙이거나 파일 맨 위 MODEL_URL을 채우세요.');
+    return;
+  }
+  try {
+    model = await window.tmImage.load(MODEL_URL_ACTIVE + 'model.json', MODEL_URL_ACTIVE + 'metadata.json');
+    S.modelStatus = 'ready';
+    if (S.sampleMode && S.sampleFrom === 'model') {
+      S.sampleMode = false; S.sampleReason = ''; S.sampleFrom = '';
+      if (!S.sampleRunning) toast('모델 로드 완료 · 라이브 판정으로 전환됩니다', 2600);
+    }
+  } catch (e) { S.modelStatus = 'failed'; failModel('모델을 불러오지 못했습니다.'); }
+  renderIfIdle();
+}
+function failModel(msg) { if (!S.sampleMode) { S.sampleMode = true; S.sampleReason = msg; S.sampleFrom = 'model'; } }
+function renderIfIdle() { if (!S.sampleRunning) render(); }
+
+/* 사진 한 장을 GRID로 잘라 칸마다 분류합니다 */
+async function tilePhoto(url, onProgress) {
+  const im = await loadImg(url);
+  if (!im) return null;
+  const cv = document.createElement('canvas'); cv.width = 224; cv.height = 224;
+  const g = cv.getContext('2d');
+  const sw = im.width / GRID.cols, sh = im.height / GRID.rows;
+  const tiles = [], best = {};
+  for (let r = 0; r < GRID.rows; r++) for (let c = 0; c < GRID.cols; c++) {
+    g.clearRect(0, 0, 224, 224);
+    g.drawImage(im, c * sw, r * sh, sw, sh, 0, 0, 224, 224);
+    const pr = await model.predict(cv);
+    let top = pr[0];
+    pr.forEach(p => { if (p.probability > top.probability) top = p; });
+    pr.forEach(p => { if (CONTAM.indexOf(p.className) >= 0) best[p.className] = Math.max(best[p.className] || 0, p.probability); });
+    tiles.push({ cls: top.probability < TH.TILE_MIN ? CLS_UNSURE : top.className, p: top.probability });
+    if (onProgress) onProgress(tiles.length);
+  }
+  const s = summarize(tiles);
+  // 칸을 못 먹었지만 확률이 높았던 클래스도 후보로 올립니다 (D-12 · 위험은 상향만)
+  CONTAM.forEach(k => {
+    if (s.risks.some(r => r.label === k)) return;
+    if ((best[k] || 0) >= TH.RISK_HINT) s.risks.push({ label: k, conf: best[k], tiles: 0 });
+  });
+  s.risks.sort((a, b) => b.tiles - a.tiles || b.conf - a.conf);
+  s.tiles = tiles;
+  return s;
+}
+function simPhoto(d, which, i) {
+  const sc = scenarioNow(d);
+  if (which === 'after') {
+    const left = d.action === '그대로 적재' ? sc.mix : (d.action === '별도 용기에 분리' ? 0 : Math.max(0, tilesOf(sc.mix) - 2) * 11);
+    const t = simTiles(left, sc.labels, 77, 0);
+    const s = summarize(t); s.tiles = t; return s;
+  }
+  const mix = i === 0 ? Math.max(0, sc.mix - 11) : sc.mix;     // 전체 사진에서는 덜 잡힘
+  const t = simTiles(mix, sc.labels, 5 + i * 9, sc.unsure);
+  const s = summarize(t); s.tiles = t;
+  s.conf = sc.conf + (i === 0 ? -0.02 : 0.02);
+  return s;
+}
+function headlineOf(mix, risks, unsure) {
+  if (!risks.length) return '혼입 의심 칸 없음 · 전부 고철로 판정';
+  const names = risks.map(r => CSHORT[r.label] || r.label).join(' · ');
+  return '혼입 의심 구역 ' + mix + '%, ' + names + ' 의심' + (unsure ? ' (판정어려움 ' + unsure + '칸)' : '');
+}
+async function runAnalysis(d) {
+  const per = [];
+  const live = S.modelStatus === 'ready' && model;
+  for (let i = 0; i < d.shots.length; i++) {
+    d.progress = (i + 1) + '/' + d.shots.length + '장 · 칸 0/' + TILE_N;
+    if (!S.sampleRunning) render();
+    let res = null;
+    if (live) {
+      try {
+        res = await tilePhoto(d.shots[i].url, (n) => {
+          d.progress = (i + 1) + '/' + d.shots.length + '장 · 칸 ' + n + '/' + TILE_N;
+          const el = $('#stepProg'); if (el) el.textContent = d.progress;
+        });
+      } catch (e) { res = null; }
+    }
+    if (!res) res = simPhoto(d, 'before', i);
+    per.push(res);
+  }
+  // 대표 비율 = 가까운 표면(마지막 장). 혼입물 종류는 모든 장의 합집합 (놓치는 것보다 낫다)
+  const main = per[per.length - 1];
+  const rmap = {};
+  per.forEach(p => p.risks.forEach(r => {
+    const cur = rmap[r.label] || { label: r.label, conf: 0, tiles: 0 };
+    cur.conf = Math.max(cur.conf, r.conf); cur.tiles = Math.max(cur.tiles, r.tiles);
+    rmap[r.label] = cur;
+  }));
+  const risks = Object.values(rmap).sort((a, b) => b.tiles - a.tiles || b.conf - a.conf);
+  const conf = per.reduce((s, p) => s + p.conf, 0) / per.length;
+  d.analysis = {
+    per: per, tiles: main.tiles, mix: main.mix, mixN: main.mixN, eff: main.eff,
+    bg: main.bg, unsure: main.unsure, conf: conf,
+    risks: risks, source: live ? 'model' : 'sample',
+    headline: headlineOf(main.mix, risks, main.unsure)
+  };
+  d.reasons = risks.length ? risks.map(r => CSHORT[r.label] + (r.tiles > 0 ? ' ' + r.tiles + '칸 감지' : ' 약한 신호')) : ['혼입 칸 없음'];
+  if (conf < TH.CONF_LOW) d.reasons.push('평균 확신도 ' + pct(conf));
+  if (risks.length) Sound.danger(); else if (conf >= TH.CONF_HIGH) Sound.ok(); else Sound.retry();
+}
+async function runAfterAnalysis(d) {
+  const live = S.modelStatus === 'ready' && model;
+  let res = null;
+  if (live) {
+    try { res = await tilePhoto(d.after, (n) => { d.progress = '칸 ' + n + '/' + TILE_N; const el = $('#stepProg'); if (el) el.textContent = d.progress; }); }
+    catch (e) { res = null; }
+  }
+  if (!res) res = simPhoto(d, 'after');
+  d.afterRes = res;
+  d.card = buildCard(d);
+  Sound.fixed();
+}
+
+/* ── 카드 생성 ─────────────────────────────────────────────── */
+function buildCard(d) {
+  const a = d.analysis, af = d.afterRes;
+  return {
+    id: nextId(), supplier: S.myCompany, site: d.site, process: d.process,
+    vehicle: d.vehicle, tons: d.tons ? parseFloat(d.tons) : null,
+    shotAt: Date.now(), eta: Date.now() + (35 + Math.round((parseFloat(d.tons) || 2) * 6)) * 60000,
+    tiles: a.tiles, tilesAfter: af.tiles,
+    mix: a.mix, mixAfter: af.mix, unsure: a.unsure, conf: a.conf,
+    risks: a.risks.slice(),
+    action: d.action, reasons: d.reasons.slice(),
+    afterKind: d.noAfter ? 'none' : 'shot',
+    depart: d.action === '인수·적재 보류' ? '보류 · 출발 안 함' : (a.risks.length ? '조치 완료 · 출발' : '정상 · 출발'),
+    status: 'draft', arrival: null, syn: false, seed: 99,
+    photoBefore: d.shots[d.shots.length - 1].url, photoAfter: d.after
+  };
+}
+
+/* ── STEP 바인딩 ───────────────────────────────────────────── */
+function bindStep(d) {
+  const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
+  drawPendingQR();
+  const pg = $('.card .mono.tiny'); if (pg && (d.step === 3 || d.step === 5) && d.progress) pg.id = 'stepProg';
+
+  if (d.step === 1) {
+    $('#f_site').oninput = e => { d.site = e.target.value; $('#go2').disabled = !(d.site && d.process); };
+    $('#f_veh').oninput = e => { d.vehicle = e.target.value; };
+    $('#f_ton').oninput = e => { d.tons = e.target.value; };
+    $('#f_comp').onchange = e => { S.myCompany = e.target.value; persist(); render(); };
+    $$('#f_proc .chip').forEach(b => b.onclick = () => {
+      d.process = b.dataset.v;
+      $$('#f_proc .chip').forEach(x => x.classList.toggle('on', x.dataset.v === d.process));
+      $('#go2').disabled = !(d.site && d.process);
+      Sound.ok();
+    });
+    on('go2', async () => { d.step = 2; await startCamera(); render(); mountViewport(); });
+    on('sampleRun', () => runSample());
+    on('resetDemo', () => {
+      resetDemo(); S.draft = newDraft(); Sound.retry();
+      toast('더미 12건 상태로 초기화됨 · 확인 목록 배너도 지워졌습니다', 2800); render();
+    });
+    return;
+  }
+  if (d.step === 2) {
+    ensureCameraLive();
+    on('shutter', () => { takeShot(d); render(); });
+    on('camRetry', async () => { const ok = await startCamera(); if (ok) { S.sampleMode = false; toast('후면 카메라 연결됨'); } render(); });
+    on('back1', () => { d.step = 1; stopCamera(); render(); });
+    on('go3', async () => { d.step = 3; d.analysis = null; render(); await sleep(400); await runAnalysis(d); render(); });
+    return;
+  }
+  if (d.step === 3) {
+    on('moreShot', () => { d.extraWanted = true; d.step = 2; render(); mountViewport(); });
+    on('back2', () => { d.step = 2; d.shots = []; d.analysis = null; render(); mountViewport(); });
+    on('go4', () => { d.step = 4; render(); });
+    return;
+  }
+  if (d.step === 4) {
+    $$('#actList .chip').forEach(b => b.onclick = () => { d.action = b.dataset.v; Sound.ok(); render(); });
+    on('back3', () => { d.step = 3; render(); });
+    on('go5', () => { d.step = 5; render(); mountViewport(); });
+    return;
+  }
+  // step 5
+  ensureCameraLive();
+  on('camRetry2', async () => {
+    stopCamera();
+    const ok = await startCamera();
+    if (ok) { S.sampleMode = false; toast('카메라 다시 연결됨'); }
+    render(); mountViewport();
+  });
+  on('shutterAfter', async () => {
+    if (videoReady()) {
+      const cv = grabFrame(), q = frameQuality(cv);
+      if (!q.ok) { d.quality = q; Sound.retry(); toast(q.msg, 2600); return; }
+      d.after = cv.toDataURL('image/jpeg', 0.7);
+    } else { d.after = syntheticShot(d, 'after'); }
+    d.afterRes = null; render();
+    await sleep(300); await runAfterAnalysis(d); render();
+  });
+  on('back4', () => { d.step = 4; render(); });
+  on('wantAfter', () => { d.forceAfter = true; d.noAfter = false; render(); });
+  on('skipAfter', async () => {
+    // 같은 사진·같은 판정을 그대로 이어 붙여 downstream 로직을 건드리지 않습니다
+    d.noAfter = true;
+    d.after = d.shots[d.shots.length - 1].url;
+    d.afterRes = d.analysis;
+    d.card = buildCard(d);
+    Sound.fixed(); render();
+  });
+  on('back4b', () => { d.after = null; d.afterRes = null; d.card = null; render(); mountViewport(); });
+  on('sendBtn', () => {
+    const c = d.card; c.status = 'sent'; S.cards.push(c); d.sent = true;
+    persist(); Sound.sent(); toast('전송됨 · 중간업체 입고예정에 표시됩니다'); render();
+  });
+  on('newOne', () => { S.draft = newDraft(); render(); });
+  on('toOut', () => { S.tab = 'outbox'; render(); window.scrollTo(0, 0); });
+}
+
+/* ============================================================
+   화면 2 · 내 전송함 (수집상)
+   ============================================================ */
+function viewOutbox(root) {
+  const mine = S.cards.filter(c => c.supplier === S.myCompany).sort((a, b) => b.shotAt - a.shotAt);
+  const ST = { sent: ['warn', '전송됨 · 확인 대기'], ack: ['ok', '중간업체 확인함'], arrived: ['ok', '도착 판정 완료'], draft: ['unk', '미전송'] };
+  let h = globalBanners() + checklistBanner();
+  h += '<div class="card col" style="gap:6px"><h3>내 전송함 · ' + esc(S.myCompany) + '</h3>' +
+    '<p class="sub">' + mine.length + '건 · 도착 판정이 끝난 건은 결과가 함께 표시됩니다.</p></div>';
+  if (!mine.length) h += '<div class="card"><p class="sub">아직 전송한 건이 없습니다. 촬영 탭에서 시작하세요.</p></div>';
+  mine.forEach(c => {
+    const st = ST[c.status] || ST.draft;
+    h += '<div class="qcard' + (c.risks.length ? ' risk' : '') + '"><div class="hd"><span class="id">' + esc(c.id) +
+      '</span><span class="grow"></span>' + statusPill(st[0], st[1]) + '</div>' +
+      '<div class="bd"><div class="row" style="justify-content:space-between"><b class="mono">' + (c.afterKind === 'none' ? '혼입 ' + c.mix + '% · 재촬영 없음' : '혼입 ' + c.mix + '% → ' + c.mixAfter + '%') + '</b>' +
+      '<span class="tiny mono">' + mdhm(c.shotAt) + '</span></div>' +
+      '<div class="sub">' + esc(c.site) + ' · ' + esc(c.process) + '</div>' +
+      '<div class="wrap">' + (c.risks.length ? c.risks.map(r => statusPill('dang', CSHORT[r.label])).join('') : statusPill('ok', '혼입 없음')) +
+      statusPill('unk', c.action) + '</div>' +
+      (c.arrival ? '<div class="banner ' + (c.arrival.match ? 'b-info' : 'b-dang') + '" style="margin-top:4px"><span class="bi">' +
+        (c.arrival.match ? '✓' : '✕') + '</span><div><b>입고 결과 ' + (c.arrival.match ? '일치' : '불일치') + '</b>' +
+        (c.arrival.reason ? ' — ' + esc(c.arrival.reason) : '') + '</div></div>' : '') +
+      '</div><div class="ft"><button type="button" class="btn sec sm grow" data-open="' + esc(c.id) + '">이력 카드 보기</button></div></div>';
+  });
+  root.innerHTML = h;
+  const ss = $('#sampleStop'); if (ss) ss.onclick = () => { S.sampleAbort = true; };
+  $$('[data-open]').forEach(b => b.onclick = () => showCardSheet(b.dataset.open));
+}
+function showCardSheet(id) {
+  const c = S.cards.find(x => x.id === id); if (!c) return;
+  openSheet('<h3>품질 이력 카드</h3>' + cardBlock(c, true) + '<button type="button" class="btn sec" id="closeS">닫기</button>',
+    () => { $('#closeS').onclick = closeSheet; drawPendingQR(); });
+}
+
+/* ============================================================
+   화면 3 · 입고 예정 (중간업체)
+   ============================================================ */
+function pendingCards() { return S.cards.filter(c => c.status === 'sent' || c.status === 'ack'); }
+function viewInbound(root) {
+  const list = pendingCards().sort((a, b) => {
+    const ra = a.risks.length ? 0 : 1, rb = b.risks.length ? 0 : 1;
+    if (ra !== rb) return ra - rb;
+    return a.eta - b.eta;
+  });
+  const dangerN = list.filter(c => c.risks.length).length;
+  let h = globalBanners();
+  h += '<div class="card col" style="gap:8px"><h3>입고 예정 ' + list.length + '건</h3>' +
+    '<p class="sub">차량이 도착하기 전에, 무엇이 실려 오는지 먼저 봅니다.</p>' +
+    '<div class="wrap">' + statusPill('dang', '혼입 ' + dangerN + '건 최상단 고정') + statusPill('ok', '정상 ' + (list.length - dangerN) + '건') + '</div></div>';
+  if (!list.length) h += '<div class="card"><p class="sub">대기 중인 차량이 없습니다.</p></div>';
+  list.forEach(c => {
+    const risky = c.risks.length > 0;
+    h += '<div class="qcard' + (risky ? ' risk pin' : '') + '"><div class="hd">' +
+      '<span class="id">' + esc(c.id) + '</span><span class="grow"></span>' +
+      (c.status === 'ack' ? statusPill('ok', '확인함') : statusPill('warn', '미확인')) + '</div>' +
+      '<div class="bd"><div class="w3">' +
+      '<span class="k">무엇이</span><span>' + (risky
+        ? c.risks.map(r => '<b style="color:var(--danger)">' + esc(CSHORT[r.label]) + ' 의심</b> <span class="mono tiny">' +
+          (r.tiles > 0 ? r.tiles + '칸' : '약한 신호') + '</span>').join('<br>') +
+        '<br><b class="mono">' + (c.afterKind === 'none' ? '혼입 ' + c.mix + '% · 조치 후 재촬영 없음' : '혼입 ' + c.mix + '% → 조치 후 ' + c.mixAfter + '%') + '</b><br><span class="sub">→ 조치: ' + esc(c.action) + '</span>'
+        : '<b>혼입 의심 칸 없음</b><br><span class="sub">→ 조치: ' + esc(c.action) + '</span>') +
+      '<br><span class="tiny">평균 확신도 ' + pct(c.conf) + (c.conf < TH.CONF_LOW ? ' · 저신뢰(숙련자 확인)' : '') +
+      (c.unsure ? ' · 판정어려움 ' + c.unsure + '칸' : '') + '</span></span>' +
+      '<span class="k">누가</span><span><b>' + esc(c.supplier) + '</b> · ' + esc(c.site) +
+      '<br><span class="tiny">예정 중량 ' + (c.tons != null ? c.tons + 't' : '—') + ' · 차량 ' + esc(c.vehicle || '—') + '</span></span>' +
+      '<span class="k">언제</span><span class="mono">' + etaText(c.eta) + '</span>' +
+      '</div></div>' +
+      '<div class="ft"><button type="button" class="btn sec sm grow" data-ba="' + esc(c.id) + '">전·후 사진</button>' +
+      '<button type="button" class="btn ' + (c.status === 'ack' ? 'sec' : 'ghost') + ' sm grow" data-ack="' + esc(c.id) + '"' +
+      (c.status === 'ack' ? ' disabled' : '') + '>확인함</button>' +
+      '<button type="button" class="btn sm grow" data-arr="' + esc(c.id) + '">도착</button></div></div>';
+  });
+  root.innerHTML = h;
+  const ss = $('#sampleStop'); if (ss) ss.onclick = () => { S.sampleAbort = true; };
+  $$('[data-ba]').forEach(b => b.onclick = () => {
+    const c = S.cards.find(x => x.id === b.dataset.ba);
+    openSheet('<h3>조치 전 · 후</h3>' +
+      '<div class="delta"><div class="dcell"><div class="tag">조치 전</div><div class="dn mono">' + c.mix + '<small>%</small></div></div>' +
+      '<div class="darrow" aria-hidden="true">→</div>' +
+      '<div class="dcell"><div class="tag">조치 후</div><div class="dn mono">' + c.mixAfter + '<small>%</small></div></div></div>' +
+      '<div class="ba"><div><div class="tag">BEFORE</div>' + heatCanvas(photoOf(c, 'before'), c.tiles, '조치 전') + '</div>' +
+      '<div><div class="tag">AFTER</div>' + heatCanvas(photoOf(c, 'after'), c.tilesAfter, '조치 후') + '</div></div>' + heatLegend() +
+      '<p class="sub">' + esc(c.reasons.join(' / ') || '—') + '</p>' +
+      '<button type="button" class="btn sec" id="closeS">닫기</button>', () => { $('#closeS').onclick = closeSheet; });
+  });
+  $$('[data-ack]').forEach(b => b.onclick = () => {
+    const c = S.cards.find(x => x.id === b.dataset.ack); c.status = 'ack'; persist(); Sound.ok(); render();
+  });
+  $$('[data-arr]').forEach(b => b.onclick = () => arriveSheet(b.dataset.arr));
+}
+
+const REASONS = ['(불일치 없음)', '케이블 미분리', '플라스틱 미제거', '혼입 비율 상이', '기타 사유'];
+const MIX_OPTS = [0, 11, 22, 33, 44, 55, 66];
+function arriveSheet(id) {
+  const c = S.cards.find(x => x.id === id); if (!c) return;
+  const state = { mix: c.mixAfter, risks: c.risks.map(r => r.label), reason: '(불일치 없음)' };
+  openSheet('<h3>입고 결과 입력</h3><p class="sub">' + esc(c.id) + ' · ' + esc(c.supplier) +
+    ' · 신고: 조치 후 <b>' + c.mixAfter + '%</b></p>' +
+    '<label class="fld">실제 혼입 구역 비율<select class="in mono" id="a_mix">' +
+    MIX_OPTS.map(m => '<option value="' + m + '"' + (m === c.mixAfter ? ' selected' : '') + '>' + m + '% (' + tilesOf(m) + '칸)</option>').join('') + '</select></label>' +
+    '<div><div class="fld" style="margin-bottom:8px">실제 혼입물</div><div class="chipset" id="a_risk">' +
+    CONTAM.map(r => '<button type="button" class="chip' + (state.risks.indexOf(r) >= 0 ? ' on' : '') + '" data-v="' + r + '">' + r + '</button>').join('') + '</div></div>' +
+    '<label class="fld">불일치 사유<select class="in" id="a_reason">' + REASONS.map(r => '<option>' + r + '</option>').join('') + '</select></label>' +
+    '<div class="row"><button type="button" class="btn sec grow" id="closeS">취소</button>' +
+    '<button type="button" class="btn grow" id="saveArr">저장</button></div>', () => {
+      $('#closeS').onclick = closeSheet;
+      $('#a_mix').onchange = e => state.mix = +e.target.value;
+      $$('#a_risk .chip').forEach(b => b.onclick = () => {
+        const v = b.dataset.v, i = state.risks.indexOf(v);
+        if (i >= 0) state.risks.splice(i, 1); else state.risks.push(v);
+        b.classList.toggle('on');
+      });
+      $('#a_reason').onchange = e => state.reason = e.target.value;
+      $('#saveArr').onclick = () => saveArrival(c, state);
+    });
+}
+function saveArrival(c, state) {
+  const declared = c.risks.map(r => r.label).sort().join(','), actual = state.risks.slice().sort().join(',');
+  let reason = state.reason === '(불일치 없음)' ? '' : state.reason;
+  if (!reason && Math.abs(state.mix - c.mixAfter) > 11) reason = '혼입 비율 상이';
+  if (!reason && declared !== actual) reason = actual.indexOf('전선·케이블') >= 0 ? '케이블 미분리' : '플라스틱 미제거';
+  const match = !reason;
+  c.arrival = { mix: state.mix, risks: state.risks.slice(), reason: reason, match: match, at: Date.now() };
+  c.status = 'arrived';
+  const added = autoLearn(true);
+  persist(); closeSheet();
+  if (match) { Sound.ok(); toast('일치로 저장됨'); } else { Sound.danger(); toast('불일치 저장됨 · ' + reason, 2800); }
+  if (added) S.tab = 'trend';
+  render();
+}
+
+/* ============================================================
+   화면 4 · 공급처 경향 (중간업체)
+   ============================================================ */
+function viewTrend(root) {
+  const T = trends(), maxSent = Math.max.apply(null, T.map(t => t.sent).concat([1]));
+  let h = globalBanners();
+  const items = S.checklist;
+  if (items.length) {
+    const last = items[items.length - 1];
+    h += '<div class="banner b-info"><span class="bi">☑</span><div class="grow"><b>다음 촬영부터 [' + esc(last.label) + ']이 확인 목록에 추가됩니다</b>' +
+      '<div class="tiny" style="color:inherit;opacity:.85">' + esc(last.supplier) + ' · ' + esc(last.proc || '공정 미상') + ' · ' +
+      esc(last.cause) + ' ' + last.n + '건 반복</div></div>' +
+      '<button type="button" class="btn sm sec" id="undoBtn">되돌리기</button></div>';
+  } else if (S.lastRemoved) {
+    h += '<div class="banner b-warn"><span class="bi">!</span><div class="grow"><b>확인 목록 추가를 되돌렸습니다</b>' +
+      '<div class="tiny" style="color:inherit;opacity:.85">' + esc(S.lastRemoved.label) + '</div></div>' +
+      '<button type="button" class="btn sm sec" id="redoBtn">다시 추가</button></div>';
+  }
+  h += '<div class="card col" style="gap:6px"><h3>공급처 경향</h3>' +
+    '<p class="sub">출발 전 신고와 입고 결과가 얼마나 맞았는지 봅니다. 등급·가격과는 무관합니다.</p></div>';
+  T.forEach(t => {
+    const rate = Math.round(t.rate * 100);
+    const kind = t.rate >= .5 ? 'dang' : (t.rate > 0 ? 'warn' : 'ok');
+    h += '<div class="card col" style="gap:10px"><div class="row"><h3 style="margin:0">' + esc(t.sup) + '</h3>' +
+      '<span class="grow"></span>' + statusPill(kind, '불일치율 ' + rate + '%') + '</div><dl style="margin:0">' +
+      '<div class="kv"><dt>전송</dt><dd><span class="mono">' + t.sent + '건</span><div class="bar" style="width:150px;margin-top:5px"><i style="width:' +
+      Math.round(t.sent / maxSent * 100) + '%"></i></div></dd></div>' +
+      '<div class="kv"><dt>불일치</dt><dd><span class="mono">' + t.mismatch + '건 / 판정 ' + t.judged + '건</span>' +
+      '<div class="bar" style="width:150px;margin-top:5px"><i style="width:' + Math.round(t.judged ? t.mismatch / t.judged * 100 : 0) + '%;background:var(--danger)"></i></div></dd></div>' +
+      '<div class="kv"><dt>불일치율</dt><dd><span class="mono">' + rate + '%</span><div class="bar" style="width:150px;margin-top:5px"><i style="width:' +
+      rate + '%;background:' + (kind === 'dang' ? 'var(--danger)' : kind === 'warn' ? 'var(--warn)' : 'var(--ok)') + '"></i></div></dd></div></dl>';
+    if (t.mismatch) {
+      h += '<hr class="d"><h2 class="sec">반복 원인 상위 ' + Math.min(3, t.topCauses.length) + '건</h2><div class="col" style="gap:6px">' +
+        t.topCauses.map(([c, n], i) => '<div class="row" style="justify-content:space-between"><span><span class="mono tiny">' + (i + 1) + '</span> ' +
+          esc(c) + '</span><span class="mono tiny">' + n + '건</span></div>').join('') + '</div>' +
+        '<div class="wrap" style="margin-top:8px">' + (t.topProc ? statusPill('warn', '반복 공정 · ' + t.topProc[0] + ' ' + t.topProc[1] + '건') : '') + '</div>';
+    } else {
+      h += '<div>' + statusPill('ok', '불일치 기록 없음') + '</div>';
+    }
+    h += '</div>';
+  });
+  root.innerHTML = h;
+  const ss = $('#sampleStop'); if (ss) ss.onclick = () => { S.sampleAbort = true; };
+  const ub = $('#undoBtn'); if (ub) ub.onclick = () => { S.lastRemoved = S.checklist.pop(); persist(); Sound.retry(); render(); };
+  const rb = $('#redoBtn'); if (rb) rb.onclick = () => { S.checklist.push(S.lastRemoved); S.lastRemoved = null; persist(); Sound.ok(); render(); };
+}
+
+/* ============================================================
+   샘플 실행 (약 40초) — 카메라 없이 전체 흐름 재생
+   ============================================================ */
+async function wait(ms) {
+  const t = performance.now();
+  while (performance.now() - t < ms) { if (S.sampleAbort) throw new Error('abort'); await sleep(60); }
+}
+async function runSample() {
+  if (S.sampleRunning) return;
+  S.sampleRunning = true; S.sampleAbort = false;
+  stopCamera();
+  forceScenario = { mix: 33, labels: ['전선·케이블', '플라스틱·고무'], conf: .87, unsure: 1 };
+  const say = (n, t) => { S.sampleStep = n + '/11 · ' + t; render(); window.scrollTo(0, 0); };
+  try {
+    S.role = 'collector'; S.tab = 'shoot'; S.myCompany = 'A수집상';
+    const d = S.draft = newDraft();
+    say(1, '발생정보 입력');
+    d.site = '대성정밀 3공장'; d.process = '설비 해체'; d.vehicle = '경남91바4102'; d.tons = '3.2';
+    render(); await wait(3000);
+
+    d.step = 2; say(2, '전체 적재물 촬영');
+    render(); await wait(1300); takeShot(d, true); render(); await wait(1500);
+
+    say(3, '가까운 표면 촬영');
+    await wait(1000); takeShot(d, true); render(); await wait(1600);
+
+    d.step = 3; d.analysis = null; say(4, '9칸 판정 — 케이블·플라스틱 의심');
+    render(); await wait(1600); await runAnalysis(d); render(); await wait(4200);
+
+    d.step = 4; say(5, '조치 선택 — 별도 용기에 분리');
+    d.action = '별도 용기에 분리'; render(); await wait(3600);
+
+    d.step = 5; say(6, '조치 후 재촬영');
+    render(); await wait(1600);
+    d.after = syntheticShot(d, 'after'); d.afterRes = null; render();
+    await wait(900); await runAfterAnalysis(d); render(); await wait(1200);
+
+    say(7, '혼입 33% → 0% · 이력 카드 + QR');
+    await wait(4000);
+
+    say(8, '전송');
+    const c = d.card; c.status = 'sent'; c.eta = Date.now() + 26 * 60000; S.cards.push(c); d.sent = true;
+    persist(); Sound.sent(); render(); await wait(2400);
+
+    S.role = 'processor'; S.tab = 'inbound'; say(9, '중간업체 · 입고 예정에서 혼입 건 최상단 확인');
+    render(); await wait(3400);
+
+    say(10, '도착 판정 — 신고와 다르게 입력');
+    c.status = 'arrived';
+    c.arrival = { mix: 22, risks: ['전선·케이블'], reason: '케이블 미분리', match: false, at: Date.now() };
+    persist(); Sound.danger(); render(); await wait(3800);
+
+    S.tab = 'trend'; say(11, '공급처 경향 갱신 · 확인 목록 자동 추가');
+    autoLearn(true); persist(); render(); await wait(3600);
+  } catch (e) { /* 중지 */ }
+  S.sampleRunning = false; S.sampleStep = ''; forceScenario = null;
+  render(); toast('샘플 실행 종료');
+}
+
+/* ============================================================
+   부팅
+   ============================================================ */
+function boot() {
+  if (!restore()) seedDummy();
+  render();
+  $('#startBtn').onclick = () => {
+    $('#gate').classList.add('hidden');
+    Sound.init();
+    if (Sound.ctx && Sound.ctx.state === 'suspended') { try { Sound.ctx.resume(); } catch (e) { } }
+    Sound.ok(); render();
+  };
+  loadModels();
+  setTimeout(() => {
+    if (S.modelStatus === 'loading') { failModel('모델 응답이 늦어 샘플 모드로 전환했습니다. 로드되면 자동으로 돌아옵니다.'); render(); }
+  }, 20000);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+</script>
+
+</body>
+</html>
